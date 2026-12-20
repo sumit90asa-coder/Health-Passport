@@ -53,6 +53,15 @@ export function getPreviewUrl(documentId: string, pageNumber?: number): string {
   return pageNumber ? `${base}#page=${pageNumber}` : base;
 }
 
+export function getCropUrl(
+  documentId: string,
+  pageNumber: number,
+  bbox: number[]
+): string {
+  const [x1, y1, x2, y2] = bbox;
+  return `${API_BASE}/documents/${documentId}/crop?page=${pageNumber}&x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`;
+}
+
 export const api = {
   async health(): Promise<HealthStatus> {
     const res = await fetch(`${API_BASE}/health`);
@@ -121,5 +130,19 @@ export const api = {
       }
       throw new ApiError(message, res.status);
     }
+  },
+
+  async correctFact(
+    documentId: string,
+    factId: string,
+    correctedValue: string,
+    note?: string
+  ) {
+    const res = await fetch(`${API_BASE}/documents/${documentId}/facts/${factId}/review`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ corrected_value: correctedValue, note }),
+    });
+    return handleResponse(res);
   },
 };

@@ -109,3 +109,36 @@ Date: 2026-12-01
     strengths = [f.extracted_value for f in out.facts if f.field_name == "strength"]
     assert strengths == ["10mg", "20mg"]
 
+
+def test_lab_reported_on_date_extracted():
+    text = """PATHOLOGY & BIOCHEMISTRY REPORT
+Collected On: 19-12-2026, 08:15 AM (Fasting)
+Reported On: 20-12-2026, 11:30 AM
+HbA1c 5.9 % 4.0-5.6 %
+"""
+    out = DeterministicExtractor().extract("lab_report", [(1, text)])
+    spec = [f.extracted_value for f in out.facts if f.field_name == "specimen_date"]
+    rep = [f.extracted_value for f in out.facts if f.field_name == "report_date"]
+    assert spec == ["19-12-2026"]
+    assert rep == ["20-12-2026"]
+
+
+def test_discharge_summary_with_embedded_meds_not_misclassified_as_prescription():
+    text = """DISCHARGE SUMMARY
+Date of Admission: 18-12-2026 (10:30 AM)
+Date of Discharge: 20-12-2026 (11:45 AM)
+1. FINAL DIAGNOSIS: Acute Pharyngitis
+Discharge Medications:
+1. Tab. Amoxicillin 500mg twice daily after meals
+2. Tab. Paracetamol 500mg SOS
+Follow-up: Clinic visit in 5 days
+"""
+    cls = classify_document(text)
+    assert cls.document_type == "discharge_summary"
+
+    out = DeterministicExtractor().extract("discharge_summary", [(1, text)])
+    adm = [f.extracted_value for f in out.facts if f.field_name == "admission_date"]
+    dis = [f.extracted_value for f in out.facts if f.field_name == "discharge_date"]
+    assert adm == ["18-12-2026"]
+    assert dis == ["20-12-2026"]
+

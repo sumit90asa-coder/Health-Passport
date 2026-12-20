@@ -6,6 +6,7 @@ interface PreviewPaneProps {
   document: DocumentDetail;
   activePage: number;
   highlightQuote: string | null;
+  highlightBox?: number[] | null;
   onPageChange: (page: number) => void;
 }
 
@@ -32,6 +33,7 @@ export function PreviewPane({
   document,
   activePage,
   highlightQuote,
+  highlightBox = null,
   onPageChange,
 }: PreviewPaneProps) {
   const totalPages = Math.max(document.page_count, document.pages.length, 1);
@@ -85,11 +87,25 @@ export function PreviewPane({
             className="h-72 w-full rounded-md border border-slate-200 bg-white sm:h-80"
           />
         ) : (
-          <img
-            src={previewUrl}
-            alt={document.original_filename}
-            className="mx-auto max-h-80 rounded-md border border-slate-200 bg-white object-contain"
-          />
+          <div className="relative mx-auto w-fit max-w-full">
+            <img
+              src={previewUrl}
+              alt={document.original_filename}
+              className="block max-h-80 rounded-md border border-slate-200 bg-white object-contain"
+            />
+            {highlightBox && highlightBox.length === 4 && (
+              <div
+                aria-label="Highlighted source region"
+                style={{
+                  left: `${highlightBox[0] * 100}%`,
+                  top: `${highlightBox[1] * 100}%`,
+                  width: `${Math.max((highlightBox[2] - highlightBox[0]) * 100, 1)}%`,
+                  height: `${Math.max((highlightBox[3] - highlightBox[1]) * 100, 1)}%`,
+                }}
+                className="pointer-events-none absolute rounded-xs border-2 border-amber-500 bg-amber-300/25"
+              />
+            )}
+          </div>
         )}
       </div>
 

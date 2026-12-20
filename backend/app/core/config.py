@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
 
+    # Hybrid handwriting OCR (cloud providers strictly opt-in; never exposed to frontend)
+    allow_cloud_ocr: bool = False
+    gemini_api_key: str = ""
+    gemini_vision_model: str = "gemini-3.8-flash"
+    google_vision_api_key: str = ""
+    handwriting_confidence_threshold: float = 0.80
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
@@ -43,7 +50,12 @@ class Settings(BaseSettings):
 
     @property
     def storage_path(self) -> Path:
-        return Path(self.storage_dir).resolve()
+        raw = Path(self.storage_dir)
+        if raw.is_absolute():
+            return raw.resolve()
+        # Resolve relative paths against project root (health-passport/) instead of backend/.
+        repo_root = Path(__file__).resolve().parents[3]
+        return (repo_root / raw).resolve()
 
 
 @lru_cache

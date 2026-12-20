@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import type { DocumentDetail, ExtractedFact } from "../../types/document";
 import { StatusBadge, formatDocType } from "../../components/StatusBadge";
+import { api } from "../../lib/api";
 import { FactsPanel } from "./FactsPanel";
 import { PreviewPane } from "./PreviewPane";
 
@@ -12,20 +14,32 @@ export function DocumentDetailView({
   document: DocumentDetail;
   initialPage?: number;
 }) {
+  const queryClient = useQueryClient();
   const [activePage, setActivePage] = useState(initialPage);
   const [activeFactId, setActiveFactId] = useState<string | null>(null);
   const [highlightQuote, setHighlightQuote] = useState<string | null>(null);
+  const [highlightBox, setHighlightBox] = useState<number[] | null>(null);
+
+  const correctionMutation = useMutation({
+    mutationFn: ({ factId, value }: { factId: string; value: string }) =>
+      api.correctFact(document.id, factId, value),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["documents", document.id] });
+    },
+  });
 
   useEffect(() => {
     setActivePage(Math.max(initialPage, 1));
     setActiveFactId(null);
     setHighlightQuote(null);
+    setHighlightBox(null);
   }, [document.id, initialPage]);
 
   const handleSelectFact = (fact: ExtractedFact) => {
     setActiveFactId(fact.id);
     setActivePage(Math.max(fact.page_number, 1));
     setHighlightQuote(fact.supporting_quote || null);
+    setHighlightBox(fact.bounding_box ?? null);
   };
 
   return (
@@ -64,15 +78,19 @@ export function DocumentDetailView({
           document={document}
           activePage={activePage}
           highlightQuote={highlightQuote}
+          highlightBox={highlightBox}
           onPageChange={(page) => {
             setActivePage(page);
             setHighlightQuote(null);
+            setHighlightBox(null);
           }}
         />
         <FactsPanel
           facts={document.facts}
           activeFactId={activeFactId}
           onSelectFact={handleSelectFact}
+          isSavingCorrection={correctionMutation.isPending}
+          onCorrectFact={(factId, value) => correctionMutation.mutate({ factId, value })}
         />
       </div>
     </div>

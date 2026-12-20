@@ -8,6 +8,7 @@ import re
 from typing import Protocol
 
 from app.schemas.extraction import CandidateFact, DocumentType, ExtractionOutput
+from app.services.document_processing.date_classifier import extract_context_dates
 
 _DATE_RE = r"\b(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"
 _MED_LINE_RE = re.compile(
@@ -19,11 +20,21 @@ _MED_LINE_RE = re.compile(
     r"(?:\s*[,\-–]?\s*(?P<directions>.+))?$",
     re.IGNORECASE,
 )
-_DIRECTIONS_LINE_RE = re.compile(
-    r"\b(?:take|tab|cap|twice|once|three times|daily|times a day|after meals|before meals|s[o0]s|every \d+\s*h(?:ours?|rs?)|for \d+\s*days?|days?|x\s*\d+)\b",
+# Handles tabular clinic Rx rows without inline strength, including fused OCR prefixes like "1)TAB." or "3TAB."
+_TABLE_MED_LINE_RE = re.compile(
+    r"^\s*(?:(?P<num>\d+)\s*[.)]?\s*)?"
+    r"(?P<form>TAB|CAP|SYR|INJ|OINT|DROPS?)\.?\s*"
+    r"(?P<name>[A-Z][A-Za-z0-9\- ]{2,35}?)"
+    r"(?:\s+(?P<rest>(?:\d+(?:/\d+)?\s*(?:morn(?:ing)?|mom(?:ing)?|aft(?:ernoon)?|at|eve(?:ning)?|night|once|twice|daily|bd|tds|od|sos|s0s).*|\d+\s*days?.*)))?$",
     re.IGNORECASE,
 )
-_OCR_SUSPECT_RE = re.compile(r"\bs0s\b|\b\d[a-z]+\d\b", re.IGNORECASE)
+_DURATION_RE = re.compile(r"\b(\d+(?:\s*[\-–]\s*\d+)?\s*days?|\d+\s*weeks?|\d+\s*months?)\b", re.IGNORECASE)
+_TABLE_NOTE_LINE_RE = re.compile(r"^\s*\(?\s*(?:before\s*food|after\s*food|with\s*food|before\s*meals|after\s*meals)\b", re.IGNORECASE)
+_DIRECTIONS_LINE_RE = re.compile(
+    r"\b(?:take|tab|cap|twice|once|three times|daily|times a day|after meals|before meals|after\s*food|before\s*food|s[o0]s|every \d+\s*h(?:ours?|rs?)|for \d+\s*days?|days?|x\s*\d+)\b",
+    re.IGNORECASE,
+)
+_OCR_SUSPECT_RE = re.compile(r"\bs0s\b|moming|\b\d[a-z]+\d\b", re.IGNORECASE)
 _LAB_UNIT_RE = re.compile(
     r"(?P<value>\d+(?:\.\d+)?)\s*"
     r"(?P<unit>g/dL|mg/dL|mmol/L|µmol/L|umol/L|mEq/L|U/L|IU/L|%|10\^9/L|10\^12/L|fL|pg|ng/mL|pg/mL|mmHg)"
@@ -72,28 +83,61 @@ class DeterministicExtractor:
     def _extract_prescription(self, pages: list[tuple[int, str]]) -> list[CandidateFact]:
         facts: list[CandidateFact] = []
         found_date = False
+        found_followup = False
+
+        # Context-aware date extraction handles DD-MMM-YYYY, glued timestamps, and ignores EXP/DOB/EDITION dates.
+        for cd in extract_context_dates(pages, "prescription"):
+            if cd.date_type == "prescribing_date" and not found_date:
+                found_date = True
+                facts.append(
+                    CandidateFact(
+                        field_name="prescribing_date",
+                        extracted_value=cd.raw_text,
+                        original_wording=cd.evidence_line,
+                        supporting_quote=cd.evidence_line,
+                        page_number=cd.page_number,
+                        confidence=cd.confidence,
+                    )
+                )
+            elif cd.date_type == "follow_up_date" and not found_followup:
+                found_followup = True
+                facts.append(
+                    CandidateFact(
+                        field_name="follow_up_date",
+                        extracted_value=cd.raw_text,
+                        original_wording=cd.evidence_line,
+                        supporting_quote=cd.evidence_line,
+                        page_number=cd.page_number,
+                        confidence=cd.confidence,
+                    )
+                )
 
         for page_num, text in pages:
             lines = [raw.strip() for raw in text.splitlines() if raw.strip()]
             i = 0
             while i < len(lines):
                 line = lines[i]
-
-                if re.search(r"prescrib(?:ing|ed)?\s*date|\bdate\s*:", line, re.IGNORECASE):
-                    m_date = re.search(_DATE_RE, line)
-                    if m_date and not found_date:
-                        found_date = True
-                        facts.append(
-                            CandidateFact(
-                                field_name="prescribing_date",
-                                extracted_value=m_date.group(1),
-                                original_wording=line,
-                                supporting_quote=line,
-                                page_number=page_num,
-                                confidence=0.82,
-                            )
-                        )
+                if re.search(
+                    r"prescrib(?:ing|ed)?\s*date|\bdate\s*:|\bexp(?:iry)?\s*date|\bedition\s+of|\bfollow[- ]?up\s*:",
+                    line,
+                    re.IGNORECASE,
+                ):
                     i += 1
+                    continue
+
+                if re.search(r"^advice\s*(?:given)?\s*:", line, re.IGNORECASE) and i + 1 < len(lines):
+                    advice_line = lines[i + 1]
+                    facts.append(
+                        CandidateFact(
+                            field_name="additional_instructions",
+                            extracted_value=advice_line,
+                            original_wording=advice_line,
+                            supporting_quote=advice_line,
+                            page_number=page_num,
+                            confidence=0.78,
+                        )
+                    )
+                    i += 2
                     continue
 
                 m_med = _MED_LINE_RE.match(line)
@@ -104,13 +148,11 @@ class DeterministicExtractor:
                     dir_quote = line
                     dir_conf = 0.72 if directions else 0.0
 
-                    # Support prescriptions where dosage directions wrap onto the next line.
                     if directions is None and i + 1 < len(lines):
                         next_line = lines[i + 1]
                         if not _MED_LINE_RE.match(next_line) and _DIRECTIONS_LINE_RE.search(next_line):
                             directions = next_line
                             dir_quote = next_line
-                            # Lower confidence when OCR looks suspect (e.g. "S0s" instead of "SOS").
                             dir_conf = 0.55 if _OCR_SUSPECT_RE.search(next_line) else 0.74
                             i += 1
 
@@ -144,6 +186,69 @@ class DeterministicExtractor:
                             confidence=dir_conf,
                         )
                     )
+                    i += 1
+                    continue
+
+                m_tab = _TABLE_MED_LINE_RE.match(line)
+                if m_tab and not re.search(r"\bmedicine\s+name\b", line, re.IGNORECASE):
+                    form = m_tab.group("form").upper()
+                    name = m_tab.group("name").strip(" :-,.")
+                    rest = (m_tab.group("rest") or "").strip()
+                    row_conf = 0.58 if _OCR_SUSPECT_RE.search(line) else 0.74
+
+                    # Extract duration separately if present on the same medication row.
+                    m_dur = _DURATION_RE.search(rest)
+                    duration = m_dur.group(1) if m_dur else None
+
+                    # Attach immediate meal/timing note on the following line without merging adjacent medications.
+                    instructions = None
+                    if i + 1 < len(lines) and _TABLE_NOTE_LINE_RE.search(lines[i + 1]):
+                        instructions = lines[i + 1]
+                        i += 1
+
+                    facts.append(
+                        CandidateFact(
+                            field_name="medication_name",
+                            extracted_value=f"{form}. {name}",
+                            original_wording=line,
+                            supporting_quote=line,
+                            page_number=page_num,
+                            confidence=row_conf,
+                        )
+                    )
+                    if rest:
+                        facts.append(
+                            CandidateFact(
+                                field_name="dosage_directions",
+                                extracted_value=rest,
+                                original_wording=line,
+                                supporting_quote=line,
+                                page_number=page_num,
+                                confidence=row_conf,
+                            )
+                        )
+                    if duration:
+                        facts.append(
+                            CandidateFact(
+                                field_name="duration",
+                                extracted_value=duration,
+                                original_wording=line,
+                                supporting_quote=line,
+                                page_number=page_num,
+                                confidence=0.80,
+                            )
+                        )
+                    if instructions:
+                        facts.append(
+                            CandidateFact(
+                                field_name="instructions",
+                                extracted_value=instructions,
+                                original_wording=instructions,
+                                supporting_quote=instructions,
+                                page_number=page_num,
+                                confidence=0.72,
+                            )
+                        )
                 i += 1
 
         if not found_date and pages:
@@ -186,7 +291,7 @@ class DeterministicExtractor:
                         )
                     continue
 
-                if re.search(r"report\s*date", line, re.IGNORECASE):
+                if re.search(r"report(?:ed)?\s*(?:date|on)|date\s+reported", line, re.IGNORECASE):
                     m_date = re.search(_DATE_RE, line)
                     if m_date and not found_report_date:
                         found_report_date = True
@@ -272,7 +377,7 @@ class DeterministicExtractor:
                 if not line:
                     continue
 
-                if re.search(r"admission\s*date", line, re.IGNORECASE):
+                if re.search(r"admission\s*date|date\s+of\s+admission|admitted\s+on", line, re.IGNORECASE):
                     m_date = re.search(_DATE_RE, line)
                     if m_date and not found_admission:
                         found_admission = True
@@ -286,7 +391,7 @@ class DeterministicExtractor:
                                 confidence=0.85,
                             )
                         )
-                elif re.search(r"discharge\s*date", line, re.IGNORECASE):
+                elif re.search(r"discharge\s*date|date\s+of\s+discharge|discharged\s+on", line, re.IGNORECASE):
                     m_date = re.search(_DATE_RE, line)
                     if m_date and not found_discharge:
                         found_discharge = True
