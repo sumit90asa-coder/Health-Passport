@@ -1,0 +1,51 @@
+from functools import lru_cache
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: str = "development"
+    database_url: str = (
+        "postgresql+psycopg://health_passport:health_passport@localhost:5432/health_passport"
+    )
+    storage_dir: str = str(Path(__file__).resolve().parents[3] / "storage")
+    max_upload_size_mb: int = 15
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    log_level: str = "INFO"
+
+    # Development-only identity (NOT production authentication)
+    dev_default_patient_email: str = "demo.patient@example.invalid"
+    dev_default_patient_name: str = "Alex Rivera (Synthetic)"
+
+    # OCR
+    ocr_enabled: bool = True
+    ocr_min_text_chars: int = 40
+    ocr_lang: str = "en"
+
+    # Replaceable LLM provider (leave empty to use deterministic fallback)
+    llm_provider: str = "none"
+    llm_api_key: str = ""
+    llm_model: str = ""
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_size_mb * 1024 * 1024
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def storage_path(self) -> Path:
+        return Path(self.storage_dir).resolve()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
