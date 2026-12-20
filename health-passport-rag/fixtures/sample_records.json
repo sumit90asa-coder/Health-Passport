@@ -1,0 +1,84 @@
+[
+  {
+    "document_id": "doc-rx-001",
+    "patient_id": "patient-001",
+    "original_filename": "dr_rao_prescription_nov2025.jpg",
+    "document_type": "prescription",
+    "upload_date": "2025-11-03",
+    "classification_confidence": 0.72,
+    "pages": [
+      {
+        "page_number": 1,
+        "extracted_text": "Dr. Rao Clinic\nRx:\nTab. Metformin 500mg BD after food x 30 days\nTab. Amlodipine 5mg OD morning\nAllergy: Penicillin (rash reported)",
+        "extraction_method": "ocr"
+      }
+    ],
+    "facts": [
+      {
+        "field_name": "medication",
+        "extracted_value": "Metformin 500mg twice daily",
+        "original_wording": "Tab. Metformin 500mg BD after food",
+        "supporting_quote": "Tab. Metformin 500mg BD after food x 30 days",
+        "page_number": 1,
+        "confidence": 0.74,
+        "verification_status": "verified"
+      },
+      {
+        "field_name": "allergy",
+        "extracted_value": "Penicillin",
+        "original_wording": "Allergy: Penicillin (rash reported)",
+        "supporting_quote": "Allergy: Penicillin (rash reported)",
+        "page_number": 1,
+        "confidence": 0.7,
+        "verification_status": "needs_review"
+      }
+    ]
+  },
+  {
+    "document_id": "doc-lab-002",
+    "patient_id": "patient-001",
+    "original_filename": "city_lab_blood_panel_feb2026.pdf",
+    "document_type": "lab_report",
+    "upload_date": "2026-02-10",
+    "classification_confidence": 0.96,
+    "pages": [
+      {
+        "page_number": 1,
+        "extracted_text": "City Diagnostics Lab\nHbA1c: 7.4% (Reference: <5.7%)\nFasting Blood Glucose: 142 mg/dL (Reference: 70-99 mg/dL)\nSerum Creatinine: 0.9 mg/dL",
+        "extraction_method": "embedded_text"
+      }
+    ],
+    "facts": [
+      {
+        "field_name": "HbA1c",
+        "extracted_value": "7.4%",
+        "original_wording": "HbA1c: 7.4%",
+        "supporting_quote": "HbA1c: 7.4% (Reference: <5.7%)",
+        "page_number": 1,
+        "confidence": 0.98,
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "document_id": "doc-dis-003",
+    "patient_id": "patient-001",
+    "original_filename": "apollo_discharge_summary_jan2025.pdf",
+    "document_type": "discharge_summary",
+    "upload_date": "2025-01-15",
+    "classification_confidence": 0.94,
+    "pages": [
+      {
+        "page_number": 1,
+        "extracted_text": "Chief Complaints: Mild shortness of breath on exertion.\nKnown Allergies: No known drug allergies documented at admission.",
+        "extraction_method": "embedded_text"
+      },
+      {
+        "page_number": 2,
+        "extracted_text": "Advice on Discharge: Follow up in Cardiology OPD after 2 weeks. Continue low-salt diet.",
+        "extraction_method": "embedded_text"
+      }
+    ],
+    "facts": []
+  }
+]

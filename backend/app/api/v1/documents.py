@@ -33,6 +33,7 @@ from app.schemas.document import (
 from app.services.explainer import explain_medical_term
 from app.services.document_processing.handwriting import crop_region
 from app.services.document_processing.pipeline import process_document
+from app.services.retrieval.access import is_document_authorized
 from app.services.document_processing.validator import (
     DocumentValidationError,
     validate_upload,
@@ -150,8 +151,8 @@ def get_document_status(
     db: Session = Depends(get_db),
     patient: Patient = Depends(get_current_patient),
 ) -> DocumentStatusResponse:
-    doc = DocumentRepository(db).get_for_patient(document_id, patient.id)
-    if doc is None:
+    doc = db.query(Document).filter(Document.id == document_id).first()
+    if doc is None or not is_document_authorized(db, patient, doc.id):
         raise HTTPException(status_code=404, detail="Document not found.")
     return DocumentStatusResponse.model_validate(doc)
 
@@ -240,8 +241,8 @@ def preview_document_crop(
     storage: PrivateStorage = Depends(get_storage),
 ) -> Response:
     """Render an original-resolution region crop for human review without modifying the source file."""
-    doc = DocumentRepository(db).get_for_patient(document_id, patient.id)
-    if doc is None:
+    doc = db.query(Document).filter(Document.id == document_id).first()
+    if doc is None or not is_document_authorized(db, patient, doc.id):
         raise HTTPException(status_code=404, detail="Document not found.")
     try:
         path = storage.resolve_path(doc.storage_key)
@@ -289,8 +290,8 @@ def preview_document(
     patient: Patient = Depends(get_current_patient),
     storage: PrivateStorage = Depends(get_storage),
 ) -> FileResponse:
-    doc = DocumentRepository(db).get_for_patient(document_id, patient.id)
-    if doc is None:
+    doc = db.query(Document).filter(Document.id == document_id).first()
+    if doc is None or not is_document_authorized(db, patient, doc.id):
         raise HTTPException(status_code=404, detail="Document not found.")
     try:
         path = storage.resolve_path(doc.storage_key)
