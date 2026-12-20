@@ -30,7 +30,8 @@ class ShareGrant(Base):
     patient_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    recipient_email: Mapped[str] = mapped_column(String(320), nullable=False, index=True)
+    access_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="restricted")
+    recipient_email: Mapped[str | None] = mapped_column(String(320), nullable=True, index=True)
     token: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True, index=True, default=lambda: secrets.token_urlsafe(32)
     )

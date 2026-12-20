@@ -80,3 +80,18 @@ def get_current_patient(
             db.rollback()
             patient = db.query(Patient).filter(Patient.email == email).one()
     return patient
+
+
+def get_optional_patient(
+    db: Session = Depends(get_db),
+    token: str | None = Depends(extract_bearer_token),
+    x_patient_email: str | None = Header(default=None),
+    x_patient_name: str | None = Header(default=None),
+    viewer: str | None = Query(default=None),
+) -> Patient | None:
+    """Resolve authenticated/dev patient when available, or None for anonymous public-link viewers."""
+    if token is not None:
+        return resolve_active_session(db, token).patient
+    if get_settings().app_env.lower() == "production":
+        return None
+    return get_current_patient(db, None, x_patient_email, x_patient_name, viewer)

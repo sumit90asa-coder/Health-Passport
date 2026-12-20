@@ -6,7 +6,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   FileText,
-  Globe,
   Loader2,
   MessageSquare,
   Mic,
@@ -19,7 +18,6 @@ import {
 } from "lucide-react";
 import { getAuthCacheKey } from "../lib/api";
 import {
-  ASSISTANT_LANGUAGES,
   AssistantError,
   assistantApi,
   getLanguageMeta,
@@ -98,12 +96,8 @@ export function AskPage() {
   const { language, t } = useI18n();
   const queryClient = useQueryClient();
   const [question, setQuestion] = useState("");
-  const [voiceLang, setVoiceLang] = useState<string>(language || "auto");
+  const voiceLang = language || "auto";
   const [activeConvId, setActiveConvId] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    setVoiceLang(language);
-  }, [language]);
   const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [autoPlayVoice, setAutoPlayVoice] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
@@ -318,27 +312,12 @@ export function AskPage() {
           className="animate-aura-glow pointer-events-none absolute -right-10 -top-12 h-64 w-64 rounded-full bg-gradient-to-br from-[#fde08d]/75 via-[#fb7185]/45 to-[#9db4f2]/65 blur-3xl"
         />
 
-        <div className="relative z-10 max-w-3xl">
+        <div className="relative z-10">
           <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
               {t.ask.eyebrow}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/45 bg-white/20 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                <Globe className="h-3.5 w-3.5 shrink-0" />
-                <select
-                  aria-label="Assistant language"
-                  value={voiceLang}
-                  onChange={(e) => setVoiceLang(e.target.value)}
-                  className="bg-transparent text-[11px] font-semibold text-white focus:outline-none"
-                >
-                  {ASSISTANT_LANGUAGES.map((opt) => (
-                    <option key={opt.code} value={opt.code} className="text-[#16171d]">
-                      {opt.label} ({opt.code})
-                    </option>
-                  ))}
-                </select>
-              </label>
               <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
                 <input
                   type="checkbox"

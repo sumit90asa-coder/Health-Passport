@@ -70,10 +70,14 @@ export function SharedViewPage() {
                 })}
               </p>
               <p className="mt-0.5 text-white/90">
-                {formatMessage(t.sharedPage.partialNotice, {
-                  email: linkQuery.data.recipient_email,
-                  date: new Date(linkQuery.data.expires_at).toLocaleString(locale),
-                })}
+                {linkQuery.data.access_mode === "anyone"
+                  ? formatMessage(t.sharedPage.partialNoticeAnyone, {
+                      date: new Date(linkQuery.data.expires_at).toLocaleString(locale),
+                    })
+                  : formatMessage(t.sharedPage.partialNotice, {
+                      email: linkQuery.data.recipient_email ?? "",
+                      date: new Date(linkQuery.data.expires_at).toLocaleString(locale),
+                    })}
               </p>
             </div>
             <Link

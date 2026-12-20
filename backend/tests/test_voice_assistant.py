@@ -362,3 +362,14 @@ def test_voice_rag_enforces_strict_authorization_and_no_private_leak(client, db_
     assert "142" not in data["answer"]
     assert "private_glucose_report" not in data["answer"]
     assert spoken_texts and "142" not in spoken_texts[0]
+
+
+def test_classify_intent_distinguishes_general_terms_from_personal_records():
+    from app.services.voice.router import classify_intent
+
+    assert classify_intent("what is paracetamol") == "explain"
+    assert classify_intent("what is dolo650") == "explain"
+    assert classify_intent("what does 0-0-1 mean") == "explain"
+    assert classify_intent("what is my prescribed medicine") == "rag"
+    assert classify_intent("What was the recorded glucose value?") == "rag"
+    assert classify_intent("What was my latest haemoglobin result?") == "rag"

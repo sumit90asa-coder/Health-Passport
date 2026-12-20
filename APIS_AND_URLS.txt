@@ -1,0 +1,63 @@
+Health Passport — Required APIs, Keys, and URLs
+=================================================
+(Do NOT commit real secret keys into git; set them in `.env`.)
+
+1. Local Application URLs
+-------------------------
+- Frontend Web App (Vite):       http://localhost:5173
+- Backend API Base (FastAPI):    http://127.0.0.1:8000/api/v1
+- Backend Health Check:          http://127.0.0.1:8000/api/v1/health
+- Frontend Env Var:              VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
+- Backend CORS Allowlist:        CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+- Database URL:                  DATABASE_URL=sqlite:///./health_passport_dev.db  (or postgresql+psycopg://...)
+
+2. AI Explainer & Assistant Intent Routing (Groq)
+-------------------------------------------------
+- Feature: Plain-language medical term explanation & Ask-page intent routing
+- Endpoint: https://api.groq.com/openai/v1/chat/completions
+- Env Vars:
+    LLM_PROVIDER=groq
+    LLM_API_KEY=<your Groq API key>        (Currently set in .env)
+    LLM_MODEL=openai/gpt-oss-20b
+
+3. Voice Input — Speech-to-Text (Sarvam AI)
+-------------------------------------------
+- Feature: Microphone voice recording & multilingual transcription (Saaras v4)
+- SDK / Service: sarvamai (Sarvam AI Cloud)
+- Env Vars:
+    SARVAM_API_KEY=<your Sarvam API key>   (Currently set in .env)
+    SARVAM_STT_MODEL=saaras:v4
+    SARVAM_STT_MODE=transcribe
+    SARVAM_STT_HINGLISH_MODE=codemix
+
+4. Voice Output — Text-to-Speech (Edge TTS)
+-------------------------------------------
+- Feature: Spoken audio replies in English, Hindi, Marathi, Kannada, etc.
+- Service: Microsoft Edge neural TTS (`edge-tts` package; browser `window.speechSynthesis` fallback)
+- API Key Required: None (requires outbound internet access)
+
+5. DeepSeek OCR (Colab / Remote Tunnel)
+---------------------------------------
+- Feature: DeepSeek-OCR & Hybrid OCR document text extraction
+- Env Vars:
+    DEEPSEEK_OCR_API_URL=<your Cloudflare/ngrok tunnel URL from Colab>  (Currently set in .env; temporary tunnel URL changes on Colab restart)
+    OCR_ENGINE=paddleocr  (or deepseek / hybrid selected in UI)
+    OCR_ENABLED=true
+
+6. Optional Cloud Handwriting OCR (Strictly Opt-In)
+---------------------------------------------------
+- Feature: Secondary cloud OCR candidate for low-confidence handwritten regions
+- Env Vars:
+    ALLOW_CLOUD_OCR=false                  (Set true only if opting in)
+    GEMINI_API_KEY=<your Gemini API key>   (Optional; used only if ALLOW_CLOUD_OCR=true)
+    GEMINI_VISION_MODEL=gemini-3.8-flash
+    GOOGLE_VISION_API_KEY=<your Google Vision API key>  (Optional fallback)
+
+7. Core Backend API Routes (Relative to VITE_API_BASE_URL)
+----------------------------------------------------------
+- Auth & Sessions:    POST /auth/register, POST /auth/login, POST /auth/logout, GET /auth/me, GET/POST /auth/sessions
+- Documents & OCR:    POST /documents/upload, GET /documents, GET /documents/{id}, POST /documents/{id}/explain, POST /documents/{id}/facts/{fact_id}/correct
+- Timeline:           GET /timeline
+- Retrieval (RAG):    POST /retrieval/ask, GET/DELETE /retrieval/conversations
+- Assistant & Voice:  POST /assistant/query, POST /assistant/voice
+- Selective Sharing:  POST /shares, GET /shares, POST /shares/{id}/revoke, GET /shares/shared-with-me, GET /shares/link/{token}

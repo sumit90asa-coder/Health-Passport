@@ -32,19 +32,24 @@ logger = logging.getLogger(__name__)
 _GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 # Fast deterministic intent cues (used directly and as fallback when LLM_API_KEY is unset).
-_EXPLAIN_INTENT_RE = re.compile(
-    r"\b(?:what\s+(?:does|is)\s+.+\s+mean|meaning\s+of|explain|define|abbreviation|"
-    r"kya\s+hota\s+hai|kya\s+matlab|matlab\s+kya|mhanje\s+kay|kya\s+hai)\b|"
+_STRICT_EXPLAIN_RE = re.compile(
+    r"\b(?:what\s+does\s+.+\s+mean|meaning\s+of|explain|define|abbreviation)\b|"
     r"(?:का\s*मतलब|क्या\s*होता\s*है|म्हणजे\s*काय|என்றால்\s*என்ன|అంటే\s*ఏమిటి|মানে\s*কি|અર્થ\s*શું)",
     re.IGNORECASE,
 )
+_EXPLAIN_INTENT_RE = re.compile(
+    r"\b(?:what(?:'s|\s+is|\s+are|\s+does)|\bmeaning\s+of|\bexplain|\bdefine|\babbreviation|"
+    r"tell\s+me\s+about|kya\s+hota\s+hai|kya\s+matlab|matlab\s+kya|mhanje\s+kay|kya\s+hai)\b|"
+    r"(?:का\s*मतलब|क्या\s*होता\s*है|क्या\s*है|म्हणजे\s*काय|என்றால்\s*என்ன|అంటే\s*ఏమిటి|মানে\s*কি|અર્થ\s*શું)",
+    re.IGNORECASE,
+)
 _RAG_INTENT_RE = re.compile(
-    r"\b(?:my\s+(?:last|latest|past|previous|uploaded|prescription|report|record|lab|blood|hba1c|glucose|bp|follow)|"
+    r"\b(?:my\s+(?:last|latest|past|previous|uploaded|prescription|report|record|lab|blood|hba1c|glucose|bp|follow|diagnosis|medicine|medications?|dose|dosage|vitals?|test|results?)|"
+    r"in\s+my\s+(?:record|records|report|reports|prescription|prescriptions|file|files)|"
     r"meri\s+(?:purani|pichli|last|report|prescription|dawai)|"
     r"mere\s+(?:report|record|dawai|prescription)|"
-    r"what\s+was\s+my|which\s+medicine|what\s+medicine|prescribed|follow[- ]?up\s+instruction|"
-    r"blood\s+pressure|hba1c|hemoglobin|haemoglobin|glucose|cholesterol|creatinine|blood\s+group)\b|"
-    r"(?:मेरी\s*(?:पिछली|पुरानी|रिपोर्ट)|माझ्या\s*(?:रिपोर्ट|प्रिस्क्रिप्शन)|दवाई|औषध|हीमोग्लोबिन|हिमोग्लोबिन|ग्लूकोज|शुगर|रिपोर्ट)",
+    r"what\s+was(?:\s+my|\s+the)?|which\s+medicine|what\s+medicine|recorded|prescribed|follow[- ]?up\s+instruction)\b|"
+    r"(?:मेरी\s*(?:पिछली|पुरानी|रिपोर्ट)|माझ्या\s*(?:रिपोर्ट|प्रिस्क्रिप्शन)|मेरा\s*(?:रिपोर्ट|रिकॉर्ड))",
     re.IGNORECASE,
 )
 
@@ -123,7 +128,7 @@ def classify_intent(query: str) -> Literal["explain", "rag"]:
 
     has_rag_cue = bool(_RAG_INTENT_RE.search(clean))
     has_explain_cue = bool(_EXPLAIN_INTENT_RE.search(clean))
-    if has_rag_cue and not has_explain_cue:
+    if has_rag_cue and not _STRICT_EXPLAIN_RE.search(clean):
         return "rag"
     if has_explain_cue and not has_rag_cue:
         return "explain"
@@ -131,11 +136,11 @@ def classify_intent(query: str) -> Literal["explain", "rag"]:
     # Ambiguous query: ask Groq for a single-word classification if configured.
     llm_route = _call_groq_text(
         "Classify the medical assistant query into exactly one word: "
-        "'explain' if asking what a medical term, abbreviation, dosage pattern (like 0-0-1), or test name means; "
+        "'explain' if asking what a medical term, medicine/drug name (e.g. paracetamol, dolo650), abbreviation, dosage pattern (like 0-0-1), or test name means; "
         "'rag' if asking about the patient's own history, past prescriptions, medicines, lab values, follow-up dates, or records. "
         "Reply ONLY with 'explain' or 'rag'.",
         clean,
-        max_tokens=16,
+        max_tokens=120,
     )
     if llm_route:
         tok = llm_route.lower().strip(" .`\"'")

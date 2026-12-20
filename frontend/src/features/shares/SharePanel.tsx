@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Check, Clock, Copy, Link2, Share2, ShieldOff } from "lucide-react";
+import { Check, Clock, Copy, Globe, Link2, Lock, Share2, ShieldOff } from "lucide-react";
+import type { ShareAccessMode } from "../../lib/api";
 import type { DocumentSummary } from "../../types/document";
 import { AuraSelect, type AuraSelectOption } from "../../components/AuraSelect";
 import { useI18n } from "../../i18n/LanguageContext";
@@ -16,7 +17,16 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [recipientEmail, setRecipientEmail] = useState("dr.rao@clinic.example");
   const [expiresInHours, setExpiresInHours] = useState(24);
+  const [accessMode, setAccessMode] = useState<ShareAccessMode>("restricted");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const accessModeOptions = useMemo<AuraSelectOption[]>(
+    () => [
+      { value: "restricted", label: t.share.restrictedOption },
+      { value: "anyone", label: t.share.anyoneOption },
+    ],
+    [t]
+  );
 
   const expiryOptions = useMemo<AuraSelectOption[]>(
     () => [
@@ -48,11 +58,15 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
     }
   };
 
+  const isAnyoneMode = accessMode === "anyone";
+  const hasRequiredAudience = isAnyoneMode || recipientEmail.trim().length > 0;
+
   const handleCreate = () => {
-    if (!selectedIds.length || !recipientEmail.trim()) return;
+    if (!selectedIds.length || !hasRequiredAudience) return;
     createGrant.mutate(
       {
-        recipient_email: recipientEmail.trim(),
+        access_mode: accessMode,
+        recipient_email: isAnyoneMode ? undefined : recipientEmail.trim(),
         document_ids: selectedIds,
         expires_in_hours: expiresInHours,
       },
@@ -141,20 +155,50 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
               <div className="space-y-3">
                 <div>
                   <label
-                    htmlFor="share-recipient-email"
+                    htmlFor="share-access-mode"
                     className="mb-1 block text-xs font-semibold text-[#383a47]"
                   >
-                    {t.share.step2}
+                    {t.share.accessModeLabel}
                   </label>
-                  <input
-                    id="share-recipient-email"
-                    type="email"
-                    value={recipientEmail}
-                    onChange={(e) => setRecipientEmail(e.target.value)}
-                    placeholder="dr.rao@clinic.example"
-                    className="w-full rounded-xl border border-white/80 bg-white/90 px-3 py-2 text-xs text-[#16171d] focus:border-[#7874b8] focus:outline-none"
+                  <AuraSelect
+                    id="share-access-mode"
+                    ariaLabel={t.share.accessModeAria}
+                    value={accessMode}
+                    options={accessModeOptions}
+                    onChange={(val) => setAccessMode(val as ShareAccessMode)}
+                    icon={
+                      isAnyoneMode ? (
+                        <Globe className="h-3.5 w-3.5" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )
+                    }
+                    className="w-full"
                   />
                 </div>
+
+                {isAnyoneMode ? (
+                  <p className="rounded-xl border border-white/80 bg-white/75 px-3 py-2 text-xs text-[#474a59]">
+                    {t.share.anyoneHint}
+                  </p>
+                ) : (
+                  <div>
+                    <label
+                      htmlFor="share-recipient-email"
+                      className="mb-1 block text-xs font-semibold text-[#383a47]"
+                    >
+                      {t.share.recipientEmailLabel}
+                    </label>
+                    <input
+                      id="share-recipient-email"
+                      type="email"
+                      value={recipientEmail}
+                      onChange={(e) => setRecipientEmail(e.target.value)}
+                      placeholder="dr.rao@clinic.example"
+                      className="w-full rounded-xl border border-white/80 bg-white/90 px-3 py-2 text-xs text-[#16171d] focus:border-[#7874b8] focus:outline-none"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label
@@ -175,13 +219,20 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
                 </div>
 
                 <div className="rounded-xl border border-white/80 bg-white/75 px-3 py-2 text-xs text-[#474a59]">
-                  {selectedIds.length > 0 && recipientEmail.trim()
-                    ? formatMessage(t.share.previewSummary, {
-                        email: recipientEmail.trim(),
-                        count: selectedIds.length,
-                        expiry: expiryLabel,
-                      })
-                    : t.share.previewEmpty}
+                  {selectedIds.length > 0 && hasRequiredAudience
+                    ? isAnyoneMode
+                      ? formatMessage(t.share.previewSummaryAnyone, {
+                          count: selectedIds.length,
+                          expiry: expiryLabel,
+                        })
+                      : formatMessage(t.share.previewSummary, {
+                          email: recipientEmail.trim(),
+                          count: selectedIds.length,
+                          expiry: expiryLabel,
+                        })
+                    : isAnyoneMode
+                      ? t.share.previewEmptyAnyone
+                      : t.share.previewEmpty}
                 </div>
 
                 {createGrant.isError && (
@@ -197,7 +248,7 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
                   disabled={
                     createGrant.isPending ||
                     selectedIds.length === 0 ||
-                    !recipientEmail.trim()
+                    !hasRequiredAudience
                   }
                   onClick={handleCreate}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#16171d] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#272935] disabled:cursor-not-allowed disabled:opacity-50"
@@ -222,8 +273,15 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
+                        {grant.access_mode === "anyone" ? (
+                          <Globe className="h-3.5 w-3.5 shrink-0 text-[#5b5e70]" />
+                        ) : (
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-[#5b5e70]" />
+                        )}
                         <span className="break-all font-semibold text-[#16171d]">
-                          {grant.recipient_email}
+                          {grant.access_mode === "anyone"
+                            ? t.share.anyoneLabel
+                            : grant.recipient_email}
                         </span>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${

@@ -259,6 +259,14 @@ const en = {
     step1: "1. Choose records to share",
     step2: "2. Authorized recipient email",
     step3: "3. Link expiry",
+    accessModeLabel: "2. Who can access",
+    accessModeAria: "Access setting",
+    restrictedOption: "Restricted (specific recipient)",
+    anyoneOption: "Anyone with the link",
+    anyoneHint:
+      "Anyone who has this link can view the selected records until it expires or is revoked.",
+    anyoneLabel: "Anyone with the link",
+    recipientEmailLabel: "Authorized recipient email",
     expiryLabel: "Link expiry",
     expiryOptions: {
       "1": "1 hour",
@@ -267,7 +275,10 @@ const en = {
     },
     previewSummary:
       "{email} will be able to view {count} selected record(s) for {expiry}.",
+    previewSummaryAnyone:
+      "Anyone with the link will be able to view {count} selected record(s) for {expiry}.",
     previewEmpty: "Select at least one record and enter a recipient email.",
+    previewEmptyAnyone: "Select at least one record to create a link.",
     createFailed: "Could not create share link.",
     creatingBtn: "Creating link...",
     createBtn: "Create share link",
@@ -360,6 +371,8 @@ const en = {
     sharedByHeader: "Records shared with you by {owner}",
     partialNotice:
       "Partial history · Authorized for {email} until {date}",
+    partialNoticeAnyone:
+      "Partial history · Anyone with the link · Expires {date}",
     allSharedBtn: "All shared records",
     eyebrow: "Authorized Access",
     heading: "Records shared with you",
@@ -691,6 +704,14 @@ const hi: Messages = {
     step1: "1. साझा करने के लिए रिकॉर्ड चुनें",
     step2: "2. अधिकृत प्राप्तकर्ता का ईमेल",
     step3: "3. लिंक समाप्ति समय",
+    accessModeLabel: "2. कौन देख सकता है",
+    accessModeAria: "पहुँच सेटिंग",
+    restrictedOption: "सीमित (केवल चुने हुए प्राप्तकर्ता)",
+    anyoneOption: "लिंक रखने वाला कोई भी",
+    anyoneHint:
+      "जिसके पास यह लिंक होगा, वह इसके समाप्त या रद्द होने तक चुने गए रिकॉर्ड देख सकेगा।",
+    anyoneLabel: "लिंक रखने वाला कोई भी",
+    recipientEmailLabel: "अधिकृत प्राप्तकर्ता का ईमेल",
     expiryLabel: "लिंक समाप्ति समय",
     expiryOptions: {
       "1": "1 घंटा",
@@ -699,7 +720,10 @@ const hi: Messages = {
     },
     previewSummary:
       "{email} चुने गए {count} रिकॉर्ड को {expiry} तक देख सकेंगे।",
+    previewSummaryAnyone:
+      "लिंक रखने वाला कोई भी व्यक्ति चुने गए {count} रिकॉर्ड को {expiry} तक देख सकेगा।",
     previewEmpty: "कम से कम एक रिकॉर्ड चुनें और प्राप्तकर्ता का ईमेल लिखें।",
+    previewEmptyAnyone: "लिंक बनाने के लिए कम से कम एक रिकॉर्ड चुनें।",
     createFailed: "शेयर लिंक नहीं बन सका।",
     creatingBtn: "लिंक बन रहा है...",
     createBtn: "शेयर लिंक बनाएँ",
@@ -790,6 +814,8 @@ const hi: Messages = {
     actingAs: "वर्तमान सक्रिय उपयोगकर्ता",
     sharedByHeader: "{owner} द्वारा साझा किए गए रिकॉर्ड",
     partialNotice: "आंशिक इतिहास · {email} के लिए {date} तक अधिकृत",
+    partialNoticeAnyone:
+      "आंशिक इतिहास · लिंक रखने वाला कोई भी · समाप्ति: {date}",
     allSharedBtn: "सभी साझा रिकॉर्ड",
     eyebrow: "अधिकृत पहुँच",
     heading: "आपके साथ साझा रिकॉर्ड",
@@ -1119,6 +1145,14 @@ const mr: Messages = {
     step1: "1. शेअर करण्यासाठी नोंदी निवडा",
     step2: "2. अधिकृत प्राप्तकर्त्याचा ईमेल",
     step3: "3. लिंक कालबाह्यता कालावधी",
+    accessModeLabel: "2. कोण पाहू शकते",
+    accessModeAria: "प्रवेश सेटिंग",
+    restrictedOption: "मर्यादित (निवडक प्राप्तकर्ता)",
+    anyoneOption: "लिंक असलेले कोणीही",
+    anyoneHint:
+      "ज्यांच्याकडे ही लिंक आहे ते मुदत संपेपर्यंत किंवा रद्द होईपर्यंत निवडलेल्या नोंदी पाहू शकतील.",
+    anyoneLabel: "लिंक असलेले कोणीही",
+    recipientEmailLabel: "अधिकृत प्राप्तकर्त्याचा ईमेल",
     expiryLabel: "लिंक कालावधी",
     expiryOptions: {
       "1": "1 तास",
@@ -1127,7 +1161,10 @@ const mr: Messages = {
     },
     previewSummary:
       "{email} निवडलेल्या {count} नोंदी {expiry} पर्यंत पाहू शकतील.",
+    previewSummaryAnyone:
+      "लिंक असलेले कोणीही निवडलेल्या {count} नोंदी {expiry} पर्यंत पाहू शकतील.",
     previewEmpty: "किमान एक नोंद निवडा आणि प्राप्तकर्त्याचा ईमेल लिहा.",
+    previewEmptyAnyone: "लिंक तयार करण्यासाठी किमान एक नोंद निवडा.",
     createFailed: "शेअर लिंक तयार करता आली नाही.",
     creatingBtn: "लिंक तयार होत आहे...",
     createBtn: "शेअर लिंक तयार करा",
@@ -1218,6 +1255,8 @@ const mr: Messages = {
     actingAs: "सध्याचा सक्रिय वापरकर्ता",
     sharedByHeader: "{owner} यांनी शेअर केलेल्या नोंदी",
     partialNotice: "आंशिक इतिहास · {email} साठी {date} पर्यंत अधिकृत",
+    partialNoticeAnyone:
+      "आंशिक इतिहास · लिंक असलेले कोणीही · मुदत: {date}",
     allSharedBtn: "सर्व शेअर केलेल्या नोंदी",
     eyebrow: "अधिकृत प्रवेश",
     heading: "तुमच्यासोबत शेअर केलेल्या नोंदी",

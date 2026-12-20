@@ -114,3 +114,79 @@ def test_selective_time_limited_sharing_and_revocation(
         client.get(f"/api/v1/shares/link/{expired_grant['token']}", headers=clinician_headers).status_code
         == 403
     )
+
+
+def test_anyone_with_link_sharing_and_revocation(client: TestClient):
+    patient_headers = {"X-Patient-Email": "alice@example.invalid"}
+    anyone_else_headers = {"X-Patient-Email": "random.viewer@clinic.example"}
+
+    shared_upload = client.post(
+        "/api/v1/documents/upload",
+        headers=patient_headers,
+        files={"file": ("shared_lab.pdf", make_pdf([SAMPLE_LAB_REPORT_PAGE_1]), "application/pdf")},
+    )
+    private_upload = client.post(
+        "/api/v1/documents/upload",
+        headers=patient_headers,
+        files={"file": ("private_rx.pdf", make_pdf([SAMPLE_LAB_REPORT_PAGE_2]), "application/pdf")},
+    )
+    assert shared_upload.status_code == 201
+    assert private_upload.status_code == 201
+    shared_id = shared_upload.json()["id"]
+    private_id = private_upload.json()["id"]
+
+    # Restricted mode still requires a recipient email.
+    invalid_restricted = client.post(
+        "/api/v1/shares",
+        headers=patient_headers,
+        json={"access_mode": "restricted", "document_ids": [shared_id], "expires_in_hours": 24},
+    )
+    assert invalid_restricted.status_code == 422
+
+    # Anyone with the link succeeds without recipient_email.
+    grant_res = client.post(
+        "/api/v1/shares",
+        headers=patient_headers,
+        json={"access_mode": "anyone", "document_ids": [shared_id], "expires_in_hours": 24},
+    )
+    assert grant_res.status_code == 201, grant_res.text
+    grant = grant_res.json()
+    token = grant["token"]
+    assert grant["access_mode"] == "anyone"
+    assert grant["recipient_email"] is None
+
+    # Uninvited viewer can open the link and preview only the selected doc.
+    link_res = client.get(f"/api/v1/shares/link/{token}", headers=anyone_else_headers)
+    assert link_res.status_code == 200
+    assert link_res.json()["access_mode"] == "anyone"
+    assert link_res.json()["recipient_email"] is None
+    assert [d["id"] for d in link_res.json()["documents"]] == [shared_id]
+
+    assert (
+        client.get(
+            f"/api/v1/shares/link/{token}/documents/{shared_id}/preview",
+            headers=anyone_else_headers,
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            f"/api/v1/shares/link/{token}/documents/{private_id}/preview",
+            headers=anyone_else_headers,
+        ).status_code
+        == 404
+    )
+
+    # Anyone links do not spam other users' "Shared with me" inbox.
+    assert client.get("/api/v1/shares/shared-with-me", headers=anyone_else_headers).json() == []
+
+    # Revocation immediately blocks access.
+    assert client.post(f"/api/v1/shares/{grant['id']}/revoke", headers=patient_headers).status_code == 200
+    assert client.get(f"/api/v1/shares/link/{token}", headers=anyone_else_headers).status_code == 403
+    assert (
+        client.get(
+            f"/api/v1/shares/link/{token}/documents/{shared_id}/preview",
+            headers=anyone_else_headers,
+        ).status_code
+        == 403
+    )

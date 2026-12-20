@@ -107,9 +107,12 @@ export interface UpdateProfilePayload {
   emergency_contact?: string;
 }
 
+export type ShareAccessMode = "restricted" | "anyone";
+
 export interface ShareGrant {
   id: string;
-  recipient_email: string;
+  access_mode: ShareAccessMode;
+  recipient_email: string | null;
   token: string;
   document_ids: string[];
   document_names: string[];
@@ -131,9 +134,10 @@ export interface SharedWithMeItem {
 
 export interface SharedLinkDetail {
   grant_id: string;
+  access_mode: ShareAccessMode;
   token: string;
   owner_name: string;
-  recipient_email: string;
+  recipient_email: string | null;
   expires_at: string;
   documents: DocumentDetail[];
 }
@@ -372,7 +376,8 @@ export const api = {
   },
 
   async createShareGrant(payload: {
-    recipient_email: string;
+    access_mode: ShareAccessMode;
+    recipient_email?: string;
     document_ids: string[];
     expires_in_hours: number;
   }): Promise<ShareGrant> {

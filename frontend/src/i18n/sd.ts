@@ -259,6 +259,14 @@ export const sd: Messages = {
     step1: "1. شيئر ڪرڻ لاءِ ريڪارڊ چونڊيو",
     step2: "2. اختيار يافته وصول ڪندڙ جي اي ميل",
     step3: "3. لنڪ جي مدت",
+    accessModeLabel: "2. ڪير رسائي ڪري سگهي ٿو",
+    accessModeAria: "رسائي جي سيٽنگ",
+    restrictedOption: "محدود (رڳو چونڊيل وصول ڪندڙ)",
+    anyoneOption: "لنڪ رکندڙ ڪو به شخص",
+    anyoneHint:
+      "جنهن وٽ هي لنڪ هوندي، اهو ختم يا منسوخ ٿيڻ تائين چونڊيل ريڪارڊ ڏسي سگهندو.",
+    anyoneLabel: "لنڪ رکندڙ ڪو به شخص",
+    recipientEmailLabel: "اختيار يافته وصول ڪندڙ جي اي ميل",
     expiryLabel: "لنڪ جي مدت",
     expiryOptions: {
       "1": "1 ڪلاڪ",
@@ -266,7 +274,10 @@ export const sd: Messages = {
       "168": "7 ڏينهن",
     },
     previewSummary: "{email} چونڊيل {count} ريڪارڊ {expiry} لاءِ ڏسي سگهندو.",
+    previewSummaryAnyone:
+      "لنڪ رکندڙ ڪو به شخص چونڊيل {count} ريڪارڊ {expiry} لاءِ ڏسي سگهندو.",
     previewEmpty: "گهٽ ۾ گهٽ هڪ ريڪارڊ چونڊيو ۽ وصول ڪندڙ جي اي ميل لکو.",
+    previewEmptyAnyone: "لنڪ ٺاهڻ لاءِ گهٽ ۾ گهٽ هڪ ريڪارڊ چونڊيو.",
     createFailed: "شيئر لنڪ نه ٺهي سگهي.",
     creatingBtn: "لنڪ ٺهي رهي آهي...",
     createBtn: "شيئر لنڪ ٺاهيو",
@@ -356,6 +367,7 @@ export const sd: Messages = {
     actingAs: "موجوده صارف",
     sharedByHeader: "{owner} پاران توهان سان شيئر ڪيل ريڪارڊ",
     partialNotice: "جزوي تاريخ · {email} لاءِ مجاز {date} تائين",
+    partialNoticeAnyone: "جزوي تاريخ · لنڪ رکندڙ ڪو به شخص · ختم ٿيڻ: {date}",
     allSharedBtn: "سڀ شيئر ڪيل ريڪارڊ",
     eyebrow: "مجاز رسائي",
     heading: "توهان سان شيئر ڪيل ريڪارڊ",

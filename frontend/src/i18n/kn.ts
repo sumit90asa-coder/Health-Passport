@@ -259,6 +259,14 @@ export const kn: Messages = {
     step1: "1. ಹಂಚಿಕೊಳ್ಳಲು ದಾಖಲೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
     step2: "2. ಅಧಿಕೃತ ಸ್ವೀಕೃತದಾರರ ಇಮೇಲ್",
     step3: "3. ಲಿಂಕ್ ಅವಧಿ",
+    accessModeLabel: "2. ಯಾರು ಪ್ರವೇಶಿಸಬಹುದು",
+    accessModeAria: "ಪ್ರವೇಶ ಸೆಟ್ಟಿಂಗ್",
+    restrictedOption: "ನಿರ್ಬಂಧಿತ (ನಿರ್ದಿಷ್ಟ ಸ್ವೀಕೃತದಾರರು)",
+    anyoneOption: "ಲಿಂಕ್ ಹೊಂದಿರುವ ಯಾರಾದರೂ",
+    anyoneHint:
+      "ಈ ಲಿಂಕ್ ಹೊಂದಿರುವ ಯಾರಾದರೂ ಅವಧಿ ಮುಗಿಯುವವರೆಗೆ ಅಥವಾ ರದ್ದುಗೊಳಿಸುವವರೆಗೆ ಆಯ್ಕೆಮಾಡಿದ ದಾಖಲೆಗಳನ್ನು ವೀಕ್ಷಿಸಬಹುದು.",
+    anyoneLabel: "ಲಿಂಕ್ ಹೊಂದಿರುವ ಯಾರಾದರೂ",
+    recipientEmailLabel: "ಅಧಿಕೃತ ಸ್ವೀಕೃತದಾರರ ಇಮೇಲ್",
     expiryLabel: "ಲಿಂಕ್ ಅವಧಿ",
     expiryOptions: {
       "1": "1 ಗಂಟೆ",
@@ -266,7 +274,10 @@ export const kn: Messages = {
       "168": "7 ದಿನಗಳು",
     },
     previewSummary: "{email} ಆಯ್ಕೆಮಾಡಿದ {count} ದಾಖಲೆ(ಗಳನ್ನು) {expiry} ವರೆಗೆ ವೀಕ್ಷಿಸಬಹುದು.",
+    previewSummaryAnyone:
+      "ಲಿಂಕ್ ಹೊಂದಿರುವ ಯಾರಾದರೂ ಆಯ್ಕೆಮಾಡಿದ {count} ದಾಖಲೆ(ಗಳನ್ನು) {expiry} ವರೆಗೆ ವೀಕ್ಷಿಸಬಹುದು.",
     previewEmpty: "ಕನಿಷ್ಠ ಒಂದು ದಾಖಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ಇಮೇಲ್ ನಮೂದಿಸಿ.",
+    previewEmptyAnyone: "ಲಿಂಕ್ ರಚಿಸಲು ಕನಿಷ್ಠ ಒಂದು ದಾಖಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
     createFailed: "ಹಂಚಿಕೆ ಲಿಂಕ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
     creatingBtn: "ಲಿಂಕ್ ರಚಿಸಲಾಗುತ್ತಿದೆ...",
     createBtn: "ಹಂಚಿಕೆ ಲಿಂಕ್ ರಚಿಸಿ",
@@ -356,6 +367,7 @@ export const kn: Messages = {
     actingAs: "ಪ್ರಸ್ತುತ ಬಳಕೆದಾರ",
     sharedByHeader: "{owner} ನಿಮ್ಮೊಂದಿಗೆ ಹಂಚಿಕೊಂಡ ದಾಖಲೆಗಳು",
     partialNotice: "ಭಾಗಶಃ ಇತಿಹಾಸ · {email} ಗಾಗಿ {date} ವರೆಗೆ ಅಧಿಕೃತ",
+    partialNoticeAnyone: "ಭಾಗಶಃ ಇತಿಹಾಸ · ಲಿಂಕ್ ಹೊಂದಿರುವ ಯಾರಾದರೂ · ಮುಕ್ತಾಯ: {date}",
     allSharedBtn: "ಎಲ್ಲಾ ಹಂಚಿದ ದಾಖಲೆಗಳು",
     eyebrow: "ಅಧಿಕೃತ ಪ್ರವೇಶ",
     heading: "ನಿಮ್ಮೊಂದಿಗೆ ಹಂಚಿಕೊಂಡ ದಾಖಲೆಗಳು",

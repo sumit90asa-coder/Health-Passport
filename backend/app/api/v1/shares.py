@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.v1.documents import _serialize_fact, get_storage
-from app.core.auth import get_current_patient
+from app.core.auth import get_current_patient, get_optional_patient
 from app.db.session import get_db
 from app.models.document import Document
 from app.models.patient import Patient
@@ -31,8 +31,10 @@ router = APIRouter(prefix="/shares", tags=["shares"])
 
 
 def _serialize_grant(grant: ShareGrant) -> ShareGrantResponse:
+    mode = "anyone" if grant.access_mode == "anyone" else "restricted"
     return ShareGrantResponse(
         id=grant.id,
+        access_mode=mode,
         recipient_email=grant.recipient_email,
         token=grant.token,
         document_ids=[d.id for d in grant.documents],
@@ -44,8 +46,8 @@ def _serialize_grant(grant: ShareGrant) -> ShareGrantResponse:
     )
 
 
-def _authorize_link_grant(db: Session, token: str, recipient: Patient) -> ShareGrant:
-    """Enforce token existence, recipient identity, expiry, and revocation on every shared view."""
+def _authorize_link_grant(db: Session, token: str, recipient: Patient | None) -> ShareGrant:
+    """Enforce token existence, access_mode (restricted vs anyone), expiry, and revocation."""
     grant = (
         db.query(ShareGrant)
         .options(
@@ -58,12 +60,13 @@ def _authorize_link_grant(db: Session, token: str, recipient: Patient) -> ShareG
     )
     if grant is None:
         raise HTTPException(status_code=404, detail="Share link not found.")
-    if grant.recipient_email != recipient.email:
-        raise HTTPException(status_code=403, detail="You are not authorized to access this share link.")
     if grant.revoked_at is not None:
         raise HTTPException(status_code=403, detail="This share link has been revoked.")
     if not grant.is_active():
         raise HTTPException(status_code=403, detail="This share link has expired.")
+    if grant.access_mode != "anyone":
+        if recipient is None or grant.recipient_email != recipient.email:
+            raise HTTPException(status_code=403, detail="You are not authorized to access this share link.")
     return grant
 
 
@@ -73,9 +76,12 @@ def create_share_grant(
     db: Session = Depends(get_db),
     patient: Patient = Depends(get_current_patient),
 ) -> ShareGrantResponse:
-    recipient_email = payload.recipient_email.strip().lower()
-    if "@" not in recipient_email or "." not in recipient_email.split("@")[-1]:
-        raise HTTPException(status_code=422, detail="Enter a valid recipient email address.")
+    recipient_email: str | None = None
+    if payload.access_mode == "restricted":
+        cleaned = (payload.recipient_email or "").strip().lower()
+        if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
+            raise HTTPException(status_code=422, detail="Enter a valid recipient email address.")
+        recipient_email = cleaned
 
     unique_ids = list(dict.fromkeys(payload.document_ids))
     docs = (
@@ -88,6 +94,7 @@ def create_share_grant(
 
     grant = ShareGrant(
         patient_id=patient.id,
+        access_mode=payload.access_mode,
         recipient_email=recipient_email,
         expires_at=datetime.now(timezone.utc) + timedelta(hours=payload.expires_in_hours),
         documents=docs,
@@ -165,11 +172,13 @@ def list_shared_with_me(
 def get_shared_link(
     token: str,
     db: Session = Depends(get_db),
-    recipient: Patient = Depends(get_current_patient),
+    recipient: Patient | None = Depends(get_optional_patient),
 ) -> SharedLinkDetailResponse:
     grant = _authorize_link_grant(db, token, recipient)
+    mode = "anyone" if grant.access_mode == "anyone" else "restricted"
     return SharedLinkDetailResponse(
         grant_id=grant.id,
+        access_mode=mode,
         token=grant.token,
         owner_name=grant.patient.name,
         recipient_email=grant.recipient_email,
@@ -190,7 +199,7 @@ def preview_shared_document(
     token: str,
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
-    recipient: Patient = Depends(get_current_patient),
+    recipient: Patient | None = Depends(get_optional_patient),
     storage: PrivateStorage = Depends(get_storage),
 ) -> FileResponse:
     grant = _authorize_link_grant(db, token, recipient)
@@ -219,7 +228,7 @@ def explain_shared_document_term(
     document_id: uuid.UUID,
     payload: ExplainTermRequest,
     db: Session = Depends(get_db),
-    recipient: Patient = Depends(get_current_patient),
+    recipient: Patient | None = Depends(get_optional_patient),
 ) -> ExplainTermResponse:
     grant = _authorize_link_grant(db, token, recipient)
     doc = next((d for d in grant.documents if d.id == document_id), None)

@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -7,14 +8,16 @@ from app.schemas.document import DocumentDetailResponse
 
 
 class ShareGrantCreate(BaseModel):
-    recipient_email: str = Field(min_length=3, max_length=320)
+    access_mode: Literal["restricted", "anyone"] = "restricted"
+    recipient_email: str | None = Field(default=None, max_length=320)
     document_ids: list[uuid.UUID] = Field(min_length=1)
     expires_in_hours: int = Field(default=24, ge=1, le=720)
 
 
 class ShareGrantResponse(BaseModel):
     id: uuid.UUID
-    recipient_email: str
+    access_mode: Literal["restricted", "anyone"] = "restricted"
+    recipient_email: str | None
     token: str
     document_ids: list[uuid.UUID]
     document_names: list[str]
@@ -36,8 +39,9 @@ class SharedWithMeItem(BaseModel):
 
 class SharedLinkDetailResponse(BaseModel):
     grant_id: uuid.UUID
+    access_mode: Literal["restricted", "anyone"] = "restricted"
     token: str
     owner_name: str
-    recipient_email: str
+    recipient_email: str | None
     expires_at: datetime
     documents: list[DocumentDetailResponse]
