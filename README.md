@@ -1,11 +1,13 @@
 # Health Passport — README
 
 Evidence-driven digital health passport prototype for the **Visionexa 26 Hackathon**.
-This repository currently implements **Phase 0 (Project Foundation)** and **Phase 1 (Intelligent Document Processing)**.
+This repository currently implements **Phase 0 (Project Foundation)**, **Phase 1 (Intelligent Document Processing)**, and **Phase 2 (Personalised Medical Timeline)**.
 
 > **Synthetic data only.** Do not upload real patient documents or connect external AI providers to real PHI. This system understands and organizes documents; it does **not** provide medical diagnoses or treatment recommendations.
 
-## Implemented Features (Phase 0 & 1)
+## Implemented Features (Phase 0, 1 & 2)
+
+- **Phase 2 — Personalised Medical Timeline**: conservative date parser (ISO, unambiguous DD-MM/MM-DD, ambiguous & partial dates flagged `needs_review`), `timeline_events` table (`0002_timeline_events`), chronological ordering by clinical event date (keeping `upload_date` separate), separate **"Date needs review"** section, checksum-based duplicate flagging, explicit human date-correction endpoint preserving original wording, filters (`date_from`, `date_to`, `event_type`, `document_type`, `review_status`), and clickable source-document page links (`/?doc=<id>&page=<num>`).
 
 - Private upload of PDF, JPG/JPEG, and PNG medical documents with extension, magic-byte MIME, size, emptiness, and corruption checks.
 - Private file storage outside frontend public directories with randomized storage keys and path-traversal protection.

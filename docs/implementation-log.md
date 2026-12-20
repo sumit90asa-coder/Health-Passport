@@ -47,6 +47,15 @@
 - **LLM provider**: Only `DeterministicExtractor` fallback is wired until an API key/provider adapter is configured.
 - **Processing execution**: Runs synchronously in the upload request (`shortcut:` comment in `api/v1/documents.py`).
 
-## Next Steps (Phase 2)
-- Build the personalised medical timeline distinguishing visit, specimen, report, and upload dates, placing undated documents under "Date needs review".
-- Add real session/JWT authentication before Phase 4 sharing grants.
+## Phase 1 Audit & Phase 2 Implementation (2026-12-20)
+- Completed Phase 1 audit ([phase-1-audit.md](phase-1-audit.md)) and 12-document synthetic benchmark ([phase-1-test-report.md](phase-1-test-report.md)).
+- Fixed `verifier.py` whitespace-compact fallback so OCR values like `13.4g/dL` verify cleanly against normalized `13.4 g/dL`.
+- Added `timeline_events` model + Alembic migration `0002_timeline_events` (applied on live PostgreSQL 16.16).
+- Added `services/timeline/date_parser.py` and `services/timeline/builder.py` wired into `pipeline.py`.
+- Added `/api/v1/timeline` endpoints (list/filter, review-required, by document, detail, `PATCH /{event_id}/review`).
+- Added `TimelinePage.tsx`, `Documents`/`Timeline` nav tabs in `AppLayout.tsx`, and `?doc=&page=` source linking in `WorkspacePage.tsx` / `DocumentDetail.tsx`.
+- **Tests**: Backend **48 passed, 0 failed**; Frontend Vitest **5 passed, 0 failed**. See [phase-2-test-report.md](phase-2-test-report.md).
+- **Git**: Local changes only — NOT committed or pushed per user instructions.
+
+## Next Steps (Phase 3)
+- Build accessible plain-language medical explanations preserving numbers, units, negation, and uncertainty qualifiers alongside original wording.

@@ -5,16 +5,22 @@ import { StatusBadge, formatDocType } from "../../components/StatusBadge";
 import { FactsPanel } from "./FactsPanel";
 import { PreviewPane } from "./PreviewPane";
 
-export function DocumentDetailView({ document }: { document: DocumentDetail }) {
-  const [activePage, setActivePage] = useState(1);
+export function DocumentDetailView({
+  document,
+  initialPage = 1,
+}: {
+  document: DocumentDetail;
+  initialPage?: number;
+}) {
+  const [activePage, setActivePage] = useState(initialPage);
   const [activeFactId, setActiveFactId] = useState<string | null>(null);
   const [highlightQuote, setHighlightQuote] = useState<string | null>(null);
 
   useEffect(() => {
-    setActivePage(1);
+    setActivePage(Math.max(initialPage, 1));
     setActiveFactId(null);
     setHighlightQuote(null);
-  }, [document.id]);
+  }, [document.id, initialPage]);
 
   const handleSelectFact = (fact: ExtractedFact) => {
     setActiveFactId(fact.id);

@@ -11,12 +11,19 @@ from app.schemas.extraction import CandidateFact, DocumentType, ExtractionOutput
 
 _DATE_RE = r"\b(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"
 _MED_LINE_RE = re.compile(
-    r"^\s*(?:medication\s*[:\-]\s*)?"
+    r"^\s*(?:\d+[.)]\s*)?"
+    r"(?:medication\s*[:\-]\s*)?"
+    r"(?:(?P<form>tab|cap|syr|inj|oint|drops?)\.?\s+)?"
     r"(?P<name>[A-Z][A-Za-z0-9\- ]{2,40}?)\s+"
-    r"(?P<strength>\d+(?:\.\d+)?\s*(?:mg|mcg|g|mL|ml|units?))"
+    r"(?P<strength>\d+(?:\.\d+)?\s*(?:mg|mcg|g|mL|ml|units?))\b\.?"
     r"(?:\s*[,\-–]?\s*(?P<directions>.+))?$",
     re.IGNORECASE,
 )
+_DIRECTIONS_LINE_RE = re.compile(
+    r"\b(?:take|tab|cap|twice|once|three times|daily|times a day|after meals|before meals|s[o0]s|every \d+\s*h(?:ours?|rs?)|for \d+\s*days?|days?|x\s*\d+)\b",
+    re.IGNORECASE,
+)
+_OCR_SUSPECT_RE = re.compile(r"\bs0s\b|\b\d[a-z]+\d\b", re.IGNORECASE)
 _LAB_UNIT_RE = re.compile(
     r"(?P<value>\d+(?:\.\d+)?)\s*"
     r"(?P<unit>g/dL|mg/dL|mmol/L|µmol/L|umol/L|mEq/L|U/L|IU/L|%|10\^9/L|10\^12/L|fL|pg|ng/mL|pg/mL|mmHg)"
@@ -67,12 +74,12 @@ class DeterministicExtractor:
         found_date = False
 
         for page_num, text in pages:
-            for raw_line in text.splitlines():
-                line = raw_line.strip()
-                if not line:
-                    continue
+            lines = [raw.strip() for raw in text.splitlines() if raw.strip()]
+            i = 0
+            while i < len(lines):
+                line = lines[i]
 
-                if re.search(r"prescrib(?:ing|ed)?\s*date|^\s*date\s*:", line, re.IGNORECASE):
+                if re.search(r"prescrib(?:ing|ed)?\s*date|\bdate\s*:", line, re.IGNORECASE):
                     m_date = re.search(_DATE_RE, line)
                     if m_date and not found_date:
                         found_date = True
@@ -86,13 +93,27 @@ class DeterministicExtractor:
                                 confidence=0.82,
                             )
                         )
+                    i += 1
                     continue
 
                 m_med = _MED_LINE_RE.match(line)
                 if m_med:
-                    name = m_med.group("name").strip(" :-,")
+                    name = m_med.group("name").strip(" :-,.")
                     strength = m_med.group("strength").strip()
                     directions = (m_med.group("directions") or "").strip() or None
+                    dir_quote = line
+                    dir_conf = 0.72 if directions else 0.0
+
+                    # Support prescriptions where dosage directions wrap onto the next line.
+                    if directions is None and i + 1 < len(lines):
+                        next_line = lines[i + 1]
+                        if not _MED_LINE_RE.match(next_line) and _DIRECTIONS_LINE_RE.search(next_line):
+                            directions = next_line
+                            dir_quote = next_line
+                            # Lower confidence when OCR looks suspect (e.g. "S0s" instead of "SOS").
+                            dir_conf = 0.55 if _OCR_SUSPECT_RE.search(next_line) else 0.74
+                            i += 1
+
                     facts.append(
                         CandidateFact(
                             field_name="medication_name",
@@ -117,12 +138,13 @@ class DeterministicExtractor:
                         CandidateFact(
                             field_name="dosage_directions",
                             extracted_value=directions,
-                            original_wording=line,
-                            supporting_quote=line,
+                            original_wording=dir_quote,
+                            supporting_quote=dir_quote if directions else "",
                             page_number=page_num,
-                            confidence=0.72 if directions else 0.0,
+                            confidence=dir_conf,
                         )
                     )
+                i += 1
 
         if not found_date and pages:
             facts.append(

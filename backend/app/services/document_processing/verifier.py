@@ -15,6 +15,10 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+def _compact(text: str) -> str:
+    return re.sub(r"\s+", "", text).lower()
+
+
 def verify_fact(fact: CandidateFact, page_text: str) -> VerificationResult:
     """Verify every extracted claim against the exact cited page text and lab row."""
     if not fact.extracted_value or not fact.extracted_value.strip():
@@ -34,7 +38,10 @@ def verify_fact(fact: CandidateFact, page_text: str) -> VerificationResult:
         )
 
     value_norm = _normalize(fact.extracted_value)
-    if value_norm not in quote_norm:
+    quote_compact = _compact(fact.supporting_quote)
+    value_compact = _compact(fact.extracted_value)
+    # Allow OCR spacing variance like "13.4g/dL" matching normalized "13.4 g/dL".
+    if value_norm not in quote_norm and value_compact not in quote_compact:
         return VerificationResult(
             verification_status="value_mismatch",
             review_status="needs_review",
@@ -63,7 +70,7 @@ def verify_fact(fact: CandidateFact, page_text: str) -> VerificationResult:
                 review_status="needs_review",
                 reason=f"Test row '{fact.test_name}' could not be located on page {fact.page_number}.",
             )
-        if not any(value_norm in row for row in matching_rows):
+        if not any(value_norm in row or value_compact in _compact(row) for row in matching_rows):
             return VerificationResult(
                 verification_status="row_mismatch",
                 review_status="needs_review",

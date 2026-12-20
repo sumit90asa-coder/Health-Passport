@@ -23,6 +23,7 @@ from app.services.document_processing.pdf_extractor import (
 )
 from app.services.document_processing.verifier import verify_fact
 from app.services.storage import PrivateStorage
+from app.services.timeline.builder import rebuild_timeline_for_document
 
 logger = logging.getLogger(__name__)
 
@@ -138,6 +139,7 @@ def process_document(
         doc.processing_error = "; ".join(warnings) if warnings else None
         db.commit()
         db.refresh(doc)
+        rebuild_timeline_for_document(db, doc)
         logger.info(
             "Processed document id=%s type=%s status=%s pages=%d facts=%d",
             doc.id,

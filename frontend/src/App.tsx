@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppLayout } from "./layouts/AppLayout";
 import { WorkspacePage } from "./pages/WorkspacePage";
+import { TimelinePage } from "./pages/TimelinePage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,6 +19,7 @@ export default function App() {
         <AppLayout>
           <Routes>
             <Route path="/" element={<WorkspacePage />} />
+            <Route path="/timeline" element={<TimelinePage />} />
           </Routes>
         </AppLayout>
       </BrowserRouter>
