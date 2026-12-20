@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { UploadCloud, AlertCircle, Loader2 } from "lucide-react";
-import { uploadFileSchema } from "../lib/api";
+import { uploadFileSchema, type OcrEngine } from "../lib/api";
 
 interface UploadDropzoneProps {
-  onUpload: (file: File) => void;
+  onUpload: (file: File, ocrEngine: OcrEngine) => void;
   isUploading: boolean;
   progress: number;
   serverError: string | null;
@@ -18,6 +18,7 @@ export function UploadDropzone({
   const inputRef = useRef<HTMLInputElement>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [ocrEngine, setOcrEngine] = useState<OcrEngine>("paddleocr");
 
   const handleFile = (file: File | undefined) => {
     setValidationError(null);
@@ -27,7 +28,7 @@ export function UploadDropzone({
       setValidationError(parsed.error.issues[0]?.message ?? "Invalid file.");
       return;
     }
-    onUpload(parsed.data);
+    onUpload(parsed.data, ocrEngine);
   };
 
   const error = validationError ?? serverError;
@@ -68,6 +69,22 @@ export function UploadDropzone({
         <p className="mt-1 max-w-md text-sm text-slate-600">
           Prescriptions, laboratory reports, or discharge summaries. PDF, JPG, or PNG up to 15 MB.
         </p>
+
+        <div className="mt-4 flex items-center gap-2">
+          <label htmlFor="ocr-engine-select" className="text-xs font-medium text-slate-700">
+            OCR model
+          </label>
+          <select
+            id="ocr-engine-select"
+            value={ocrEngine}
+            disabled={isUploading}
+            onChange={(e) => setOcrEngine(e.target.value as OcrEngine)}
+            className="min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-health-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <option value="paddleocr">PaddleOCR (Fast, CPU)</option>
+            <option value="deepseek">DeepSeek-OCR (GPU, Tables &amp; Handwriting)</option>
+          </select>
+        </div>
 
         <input
           ref={inputRef}

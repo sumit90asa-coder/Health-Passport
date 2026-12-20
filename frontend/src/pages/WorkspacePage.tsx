@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { FileSearch } from "lucide-react";
 import { UploadDropzone } from "../components/UploadDropzone";
+import { SharePanel } from "../features/shares/SharePanel";
+import type { OcrEngine } from "../lib/api";
 import { DocumentList } from "../features/documents/DocumentList";
 import { DocumentDetailView } from "../features/documents/DocumentDetail";
 import {
@@ -19,17 +21,20 @@ export function WorkspacePage() {
   const uploadMutation = useUploadDocument((pct) => setUploadProgress(pct));
   const deleteMutation = useDeleteDocument();
 
-  const handleUpload = (file: File) => {
+  const handleUpload = (file: File, ocrEngine: OcrEngine) => {
     setUploadProgress(0);
-    uploadMutation.mutate(file, {
-      onSuccess: (doc) => {
-        setSelectedId(doc.id);
-        setUploadProgress(100);
-      },
-      onError: () => {
-        setUploadProgress(0);
-      },
-    });
+    uploadMutation.mutate(
+      { file, ocrEngine },
+      {
+        onSuccess: (doc) => {
+          setSelectedId(doc.id);
+          setUploadProgress(100);
+        },
+        onError: () => {
+          setUploadProgress(0);
+        },
+      }
+    );
   };
 
   const handleDelete = (id: string) => {
@@ -48,6 +53,8 @@ export function WorkspacePage() {
         progress={uploadProgress}
         serverError={uploadMutation.error instanceof Error ? uploadMutation.error.message : null}
       />
+
+      <SharePanel documents={documentsQuery.data ?? []} />
 
       <div className="grid gap-6 lg:grid-cols-12">
         <aside className="lg:col-span-4">

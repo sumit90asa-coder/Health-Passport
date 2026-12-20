@@ -3,7 +3,14 @@ import numpy as np
 from app.services.document_processing.classifier import classify_document
 from app.services.document_processing.extractor import DeterministicExtractor
 from app.services.document_processing.image_preprocess import preprocess_image_for_ocr
-from app.services.document_processing.ocr import OCRResult, PaddleOCRProvider
+import pytest
+
+from app.services.document_processing.ocr import (
+    DeepSeekOCRProvider,
+    OCRResult,
+    PaddleOCRProvider,
+    get_ocr_provider,
+)
 from app.services.document_processing.pdf_extractor import (
     extract_page_from_image,
     extract_pages_from_pdf,
@@ -112,3 +119,59 @@ def test_paddleocr_provider_fails_cleanly_if_not_installed():
     if not result.available:
         assert result.error is not None
         assert result.text == ""
+
+
+def test_get_ocr_provider_switches_between_paddleocr_and_deepseek():
+    assert isinstance(get_ocr_provider("paddleocr"), PaddleOCRProvider)
+    assert isinstance(get_ocr_provider("deepseek"), DeepSeekOCRProvider)
+    with pytest.raises(ValueError, match="Unsupported OCR engine"):
+        get_ocr_provider("unknown-engine")
+
+
+def test_remote_deepseek_ocr_provider(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"text": "Potassium 4.2 mmol/L"}
+
+    monkeypatch.setattr(
+        "app.services.document_processing.ocr.httpx.post",
+        lambda *args, **kwargs: FakeResponse(),
+    )
+    provider = DeepSeekOCRProvider(api_url="https://demo.trycloudflare.com/")
+    result = provider.extract_text(np.zeros((20, 20, 3), dtype=np.uint8))
+    assert result.available is True
+    assert result.text == "Potassium 4.2 mmol/L"
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("connection refused")
+
+    monkeypatch.setattr("app.services.document_processing.ocr.httpx.post", fail)
+    failed = provider.extract_text(np.zeros((20, 20, 3), dtype=np.uint8))
+    assert failed.available is False
+    assert "Remote DeepSeek-OCR unavailable" in (failed.error or "")
+
+
+def test_clean_deepseek_text_and_table_prescription_extraction():
+    from app.services.document_processing.ocr import _clean_deepseek_text
+
+    raw = (
+        "<|ref|>text<|/ref|><|det|>[[0,0,10,10]]<|/det|>\nID: 268 - DEMO PATIENT (M)\n"
+        "<|ref|>table<|/ref|><|det|>[[0,10,10,20]]<|/det|>\n"
+        "<table><tr><td>Medicinal Name</td><td>Dosage</td><td>Duration</td></tr>"
+        "<tr><td>1) TAB. DEMO MEDICINE 1</td><td>1 Morning<br/>(Before Food)</td><td>10 Days</td></tr></table>\n"
+        "Follow Up: 12-05-2020\n"
+    )
+    cleaned = _clean_deepseek_text(raw)
+    assert "<|ref|>" not in cleaned
+    assert "1) TAB. DEMO MEDICINE 1 | 1 Morning (Before Food) | 10 Days" in cleaned
+
+    extractor = DeterministicExtractor()
+    out = extractor.extract("prescription", [(1, cleaned)])
+    by_field = {(f.field_name, f.extracted_value) for f in out.facts}
+    assert ("patient_identifier", "268 - DEMO PATIENT (M)") in by_field
+    assert ("medication_name", "TAB. DEMO MEDICINE 1") in by_field
+    assert ("dosage_directions", "1 Morning (Before Food) (10 Days)") in by_field
+    assert ("follow_up", "12-05-2020") in by_field

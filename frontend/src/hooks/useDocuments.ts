@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../lib/api";
+import { api, getCurrentUserEmail, type OcrEngine } from "../lib/api";
 
 export function useHealth() {
   return useQuery({
@@ -11,15 +11,17 @@ export function useHealth() {
 }
 
 export function useDocuments() {
+  const userEmail = getCurrentUserEmail();
   return useQuery({
-    queryKey: ["documents"],
+    queryKey: ["documents", userEmail],
     queryFn: api.listDocuments,
   });
 }
 
 export function useDocument(documentId: string | undefined) {
+  const userEmail = getCurrentUserEmail();
   return useQuery({
-    queryKey: ["documents", documentId],
+    queryKey: ["documents", userEmail, documentId],
     queryFn: () => api.getDocument(documentId!),
     enabled: Boolean(documentId),
     refetchInterval: (query) => {
@@ -35,10 +37,11 @@ export function useDocument(documentId: string | undefined) {
 export function useUploadDocument(onProgress?: (percent: number) => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => api.uploadDocument(file, onProgress),
+    mutationFn: ({ file, ocrEngine }: { file: File; ocrEngine: OcrEngine }) =>
+      api.uploadDocument(file, ocrEngine, onProgress),
     onSuccess: (doc) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
-      queryClient.setQueryData(["documents", doc.id], doc);
+      queryClient.setQueryData(["documents", getCurrentUserEmail(), doc.id], doc);
     },
   });
 }
@@ -49,7 +52,54 @@ export function useDeleteDocument() {
     mutationFn: (documentId: string) => api.deleteDocument(documentId),
     onSuccess: (_data, documentId) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
-      queryClient.removeQueries({ queryKey: ["documents", documentId] });
+      queryClient.removeQueries({ queryKey: ["documents", getCurrentUserEmail(), documentId] });
+      queryClient.invalidateQueries({ queryKey: ["shares"] });
     },
+  });
+}
+
+export function useShareGrants() {
+  const userEmail = getCurrentUserEmail();
+  return useQuery({
+    queryKey: ["shares", "mine", userEmail],
+    queryFn: api.listShareGrants,
+  });
+}
+
+export function useCreateShareGrant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.createShareGrant,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["shares"] });
+    },
+  });
+}
+
+export function useRevokeShareGrant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (grantId: string) => api.revokeShareGrant(grantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["shares"] });
+    },
+  });
+}
+
+export function useSharedWithMe() {
+  const userEmail = getCurrentUserEmail();
+  return useQuery({
+    queryKey: ["shares", "with-me", userEmail],
+    queryFn: api.listSharedWithMe,
+  });
+}
+
+export function useSharedLink(token: string | undefined) {
+  const userEmail = getCurrentUserEmail();
+  return useQuery({
+    queryKey: ["shares", "link", userEmail, token],
+    queryFn: () => api.getSharedLink(token!),
+    enabled: Boolean(token),
+    retry: false,
   });
 }

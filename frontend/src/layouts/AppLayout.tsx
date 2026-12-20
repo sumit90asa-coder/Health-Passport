@@ -1,9 +1,21 @@
-import { ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ReactNode, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { ShieldCheck, UserCheck } from "lucide-react";
 import { useHealth } from "../hooks/useDocuments";
+import { getCurrentUserEmail, setCurrentUserEmail } from "../lib/api";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { data: health, isError } = useHealth();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const [userEmail, setUserEmail] = useState(getCurrentUserEmail);
+
+  const handleSwitchUser = (nextEmail: string) => {
+    setCurrentUserEmail(nextEmail);
+    setUserEmail(getCurrentUserEmail());
+    queryClient.invalidateQueries();
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -23,7 +35,54 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <nav className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+              <Link
+                to="/"
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  location.pathname === "/"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                My Records
+              </Link>
+              <Link
+                to="/shared"
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  location.pathname.startsWith("/shared")
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Shared with me
+              </Link>
+            </nav>
+
+            <div className="flex items-center gap-1.5">
+              <UserCheck className="h-3.5 w-3.5 text-slate-500" />
+              <select
+                aria-label="Acting as user"
+                value={
+                  [
+                    "demo.patient@example.invalid",
+                    "dr.rao@clinic.example",
+                    "uninvited@clinic.example",
+                  ].includes(userEmail)
+                    ? userEmail
+                    : "custom"
+                }
+                onChange={(e) => {
+                  if (e.target.value !== "custom") handleSwitchUser(e.target.value);
+                }}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700"
+              >
+                <option value="demo.patient@example.invalid">Patient (demo.patient)</option>
+                <option value="dr.rao@clinic.example">Clinician (dr.rao)</option>
+                <option value="uninvited@clinic.example">Other (uninvited)</option>
+              </select>
+            </div>
+
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium ${
                 isError || health?.status === "degraded"

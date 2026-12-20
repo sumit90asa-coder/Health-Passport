@@ -12,11 +12,7 @@ from app.services.document_processing.extractor import (
     LLMExtractionProvider,
     get_extraction_provider,
 )
-from app.services.document_processing.ocr import (
-    DisabledOCRProvider,
-    OCRProvider,
-    PaddleOCRProvider,
-)
+from app.services.document_processing.ocr import OCRProvider, get_ocr_provider
 from app.services.document_processing.pdf_extractor import (
     extract_page_from_image,
     extract_pages_from_pdf,
@@ -27,11 +23,8 @@ from app.services.storage import PrivateStorage
 logger = logging.getLogger(__name__)
 
 
-def build_default_ocr_provider() -> OCRProvider:
-    settings = get_settings()
-    if not settings.ocr_enabled:
-        return DisabledOCRProvider()
-    return PaddleOCRProvider(lang=settings.ocr_lang)
+def build_default_ocr_provider(engine: str | None = None) -> OCRProvider:
+    return get_ocr_provider(engine)
 
 
 def process_document(
@@ -40,6 +33,7 @@ def process_document(
     storage: PrivateStorage,
     ocr_provider: OCRProvider | None = None,
     llm_provider: LLMExtractionProvider | None = None,
+    ocr_engine: str | None = None,
 ) -> Document:
     """Run extraction, classification, structured fact extraction, and evidence verification."""
     settings = get_settings()
@@ -47,7 +41,7 @@ def process_document(
     if doc is None:
         raise ValueError(f"Document {document_id} not found")
 
-    ocr = ocr_provider or build_default_ocr_provider()
+    ocr = ocr_provider or get_ocr_provider(ocr_engine)
     extractor = llm_provider or get_extraction_provider(settings.llm_provider, settings.llm_api_key)
 
     try:

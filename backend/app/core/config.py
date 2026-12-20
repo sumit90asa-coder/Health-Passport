@@ -25,8 +25,12 @@ class Settings(BaseSettings):
 
     # OCR
     ocr_enabled: bool = True
+    ocr_engine: str = "paddleocr"
     ocr_min_text_chars: int = 40
     ocr_lang: str = "en"
+    deepseek_ocr_model: str = "deepseek-ai/DeepSeek-OCR"
+    deepseek_ocr_api_url: str = ""
+    deepseek_ocr_api_url: str = ""
 
     # Replaceable LLM provider (leave empty to use deterministic fallback)
     llm_provider: str = "none"

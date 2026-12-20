@@ -1,7 +1,9 @@
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -55,6 +57,7 @@ def _serialize_fact(fact: ExtractedFact) -> ExtractedFactResponse:
 @router.post("/upload", response_model=DocumentDetailResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     file: UploadFile = File(...),
+    ocr_engine: Literal["paddleocr", "deepseek"] = Form("paddleocr"),
     db: Session = Depends(get_db),
     patient: Patient = Depends(get_current_patient),
     storage: PrivateStorage = Depends(get_storage),
@@ -86,7 +89,7 @@ async def upload_document(
     doc = repo.create(doc)
 
     # shortcut: runs synchronously in-request for single-user prototype; move to a background worker for large batches.
-    processed = process_document(db, doc.id, storage)
+    processed = process_document(db, doc.id, storage, ocr_engine=ocr_engine)
     detail = repo.get_detail_for_patient(processed.id, patient.id)
     if detail is None:
         raise HTTPException(status_code=500, detail="Document could not be loaded after processing.")

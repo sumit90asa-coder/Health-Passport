@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import type { DocumentDetail } from "../../types/document";
-import { getPreviewUrl } from "../../lib/api";
+import { getPreviewUrl, getSharedPreviewUrl } from "../../lib/api";
 
 interface PreviewPaneProps {
   document: DocumentDetail;
   activePage: number;
   highlightQuote: string | null;
   onPageChange: (page: number) => void;
+  shareToken?: string;
 }
 
 function renderHighlightedText(text: string, quote: string | null) {
@@ -33,11 +34,14 @@ export function PreviewPane({
   activePage,
   highlightQuote,
   onPageChange,
+  shareToken,
 }: PreviewPaneProps) {
   const totalPages = Math.max(document.page_count, document.pages.length, 1);
   const pageData = document.pages.find((p) => p.page_number === activePage);
   const isPdf = document.mime_type === "application/pdf";
-  const previewUrl = getPreviewUrl(document.id, activePage);
+  const previewUrl = shareToken
+    ? getSharedPreviewUrl(shareToken, document.id, activePage)
+    : getPreviewUrl(document.id, activePage);
 
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">

@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppLayout } from "./layouts/AppLayout";
+import { SharedViewPage } from "./pages/SharedViewPage";
 import { WorkspacePage } from "./pages/WorkspacePage";
 
 const queryClient = new QueryClient({
@@ -18,6 +19,8 @@ export default function App() {
         <AppLayout>
           <Routes>
             <Route path="/" element={<WorkspacePage />} />
+            <Route path="/shared" element={<SharedViewPage />} />
+            <Route path="/shared/:token" element={<SharedViewPage />} />
           </Routes>
         </AppLayout>
       </BrowserRouter>

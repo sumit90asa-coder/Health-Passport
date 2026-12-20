@@ -5,7 +5,7 @@ instead of real JWT/session authentication. Replace with verified auth tokens be
 any non-local or multi-user deployment.
 """
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Query
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -17,9 +17,10 @@ def get_current_patient(
     db: Session = Depends(get_db),
     x_patient_email: str | None = Header(default=None),
     x_patient_name: str | None = Header(default=None),
+    viewer: str | None = Query(default=None),
 ) -> Patient:
     settings = get_settings()
-    email = (x_patient_email or settings.dev_default_patient_email).strip().lower()
+    email = (x_patient_email or viewer or settings.dev_default_patient_email).strip().lower()
     name = (x_patient_name or settings.dev_default_patient_name).strip()
 
     patient = db.query(Patient).filter(Patient.email == email).first()

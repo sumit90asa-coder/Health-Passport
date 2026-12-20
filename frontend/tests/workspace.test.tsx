@@ -129,4 +129,23 @@ describe("Health Passport frontend", () => {
     await userEvent.click(screen.getByText("4.2 mmol/L"));
     expect(onSelectFact).toHaveBeenCalledWith(sampleFact);
   });
+
+  it("passes the selected OCR engine when uploading a valid document", async () => {
+    const onUpload = vi.fn();
+    render(
+      <UploadDropzone
+        onUpload={onUpload}
+        isUploading={false}
+        progress={0}
+        serverError={null}
+      />
+    );
+
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText("OCR model"), "deepseek");
+    const file = new File(["%PDF-1.4"], "report.pdf", { type: "application/pdf" });
+    await user.upload(screen.getByLabelText("Choose medical document file"), file);
+
+    expect(onUpload).toHaveBeenCalledWith(file, "deepseek");
+  });
 });

@@ -5,7 +5,13 @@ import { StatusBadge, formatDocType } from "../../components/StatusBadge";
 import { FactsPanel } from "./FactsPanel";
 import { PreviewPane } from "./PreviewPane";
 
-export function DocumentDetailView({ document }: { document: DocumentDetail }) {
+export function DocumentDetailView({
+  document,
+  shareToken,
+}: {
+  document: DocumentDetail;
+  shareToken?: string;
+}) {
   const [activePage, setActivePage] = useState(1);
   const [activeFactId, setActiveFactId] = useState<string | null>(null);
   const [highlightQuote, setHighlightQuote] = useState<string | null>(null);
@@ -58,6 +64,7 @@ export function DocumentDetailView({ document }: { document: DocumentDetail }) {
           document={document}
           activePage={activePage}
           highlightQuote={highlightQuote}
+          shareToken={shareToken}
           onPageChange={(page) => {
             setActivePage(page);
             setHighlightQuote(null);
