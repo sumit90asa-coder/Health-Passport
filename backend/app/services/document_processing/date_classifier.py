@@ -29,8 +29,8 @@ _CONTEXT_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("report_date", re.compile(r"\breport(?:ed)?\s*(?:date|on)|\bdate\s+reported", re.IGNORECASE)),
     ("admission_date", re.compile(r"\badmission\s*date|\bdate\s+of\s+admission|\badmitted\s+on", re.IGNORECASE)),
     ("discharge_date", re.compile(r"\bdischarge\s*date|\bdate\s+of\s+discharge|\bdischarged\s+on", re.IGNORECASE)),
-    ("follow_up_date", re.compile(r"\bfollow[- ]?up\b", re.IGNORECASE)),
-    ("prescribing_date", re.compile(r"\bprescrib(?:ing|ed)?\s*date|\bdate\s*:", re.IGNORECASE)),
+    ("follow_up_date", re.compile(r"\bfollow[- ]?up\b|\breview\s+date\b", re.IGNORECASE)),
+    ("prescribing_date", re.compile(r"\bprescrib(?:ing|ed)?\s*date|\bdate\s*(?::|$)", re.IGNORECASE)),
 )
 
 
@@ -47,9 +47,9 @@ def extract_context_dates(pages: list[tuple[int, str]], doc_type: str) -> list[C
     """Extract dates classified by nearby label context while skipping form/expiry/DOB dates."""
     found: list[ClassifiedDate] = []
     for page_num, text in pages:
-        for raw_line in text.splitlines():
-            line = raw_line.strip()
-            if not line or _IGNORED_CONTEXT_RE.search(line):
+        lines = [raw.strip() for raw in text.splitlines() if raw.strip()]
+        for idx, line in enumerate(lines):
+            if _IGNORED_CONTEXT_RE.search(line):
                 continue
 
             date_type: str | None = None
@@ -65,7 +65,12 @@ def extract_context_dates(pages: list[tuple[int, str]], doc_type: str) -> list[C
             if doc_type == "prescription" and date_type not in ("prescribing_date", "follow_up_date"):
                 continue
 
+            evidence_line = line
             match = DATE_TOKEN_RE.search(line)
+            if not match and idx + 1 < len(lines) and not _IGNORED_CONTEXT_RE.search(lines[idx + 1]):
+                match = DATE_TOKEN_RE.search(lines[idx + 1])
+                if match:
+                    evidence_line = lines[idx + 1]
             if not match:
                 continue
 
@@ -77,7 +82,7 @@ def extract_context_dates(pages: list[tuple[int, str]], doc_type: str) -> list[C
                 ClassifiedDate(
                     date_type=date_type,
                     raw_text=raw_text,
-                    evidence_line=line,
+                    evidence_line=evidence_line,
                     page_number=page_num,
                     confidence=conf,
                 )

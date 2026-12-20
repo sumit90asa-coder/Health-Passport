@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.models.document import Document
 from app.models.patient import Patient
 from app.models.retrieval import DocumentGrant
+from app.models.share_grant import ShareGrant, ShareGrantDocument
 
 
 def get_authorized_document_ids(db: Session, patient: Patient) -> set[uuid.UUID]:
@@ -32,7 +33,18 @@ def get_authorized_document_ids(db: Session, patient: Patient) -> set[uuid.UUID]
         )
         .all()
     }
-    return owned_ids | granted_ids
+    share_granted_ids = {
+        row[0]
+        for row in db.query(ShareGrantDocument.document_id)
+        .join(ShareGrant, ShareGrant.id == ShareGrantDocument.grant_id)
+        .filter(
+            ShareGrant.recipient_email == email,
+            ShareGrant.revoked_at.is_(None),
+            ShareGrant.expires_at > now,
+        )
+        .all()
+    }
+    return owned_ids | granted_ids | share_granted_ids
 
 
 def is_document_authorized(db: Session, patient: Patient, document_id: uuid.UUID) -> bool:

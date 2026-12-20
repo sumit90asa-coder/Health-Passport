@@ -103,9 +103,9 @@ def answer_question(db: Session, patient: Patient, question: str) -> RetrievalAn
     # Step 2: Check structured ExtractedFact rows strictly inside authorized_ids first.
     if is_med_query or is_followup_query:
         target_fields = (
-            ("medication_name",)
+            ("medication_name", "strength", "dosage_directions")
             if is_med_query
-            else ("follow_up_instructions", "follow_up_date")
+            else ("follow_up_instructions", "follow_up_date", "follow_up", "additional_instructions")
         )
         facts = (
             db.query(ExtractedFact)
@@ -184,7 +184,15 @@ def answer_question(db: Session, patient: Patient, question: str) -> RetrievalAn
                 continue
 
             if is_followup_query:
-                if re.search(r"\bfollow[- ]?up\b", low):
+                if re.search(r"\bfollow[- ]?up\b|\breview\s+date\b", low):
+                    matches.append((4, chunk, line))
+                continue
+
+            if is_med_query:
+                if re.search(
+                    r"\b(?:tab|cap|syp|inj|drops|oint|solution|mg|mcg|ml|tablet|capsule|t\.i\.d|b\.i\.d|seg\s*:|sig\s*:)\b|\d+\s*-\s*\d+\s*-\s*\d+",
+                    low,
+                ):
                     matches.append((4, chunk, line))
                 continue
 

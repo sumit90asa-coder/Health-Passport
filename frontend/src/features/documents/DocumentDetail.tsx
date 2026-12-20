@@ -26,7 +26,7 @@ export function DocumentDetailView({
     mutationFn: ({ factId, value }: { factId: string; value: string }) =>
       api.correctFact(document.id, factId, value),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["documents", document.id] });
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
     },
   });
 

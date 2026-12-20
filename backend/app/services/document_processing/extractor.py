@@ -25,6 +25,10 @@ _RX_KV_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("patient_identifier", re.compile(r"^(?:id|patient(?:'s)?\s*(?:id|name))\s*[:\s]*(.+)$", re.IGNORECASE)),
     ("prescriber", re.compile(r"^.*reg\.?\s*no\.?\s*[:\s]*.*$", re.IGNORECASE)),
     ("advice", re.compile(r"^(?:\*\s*|advice\s*:\s*|seg\s*:\s*|sig\s*:\s*)(.+)$", re.IGNORECASE)),
+    ("manufacturer", re.compile(r"^mfgr\s*:\s*(.+)$", re.IGNORECASE)),
+    ("lot_number", re.compile(r"^lot\s*no\.?\s*:\s*(.+)$", re.IGNORECASE)),
+    ("expiry_date", re.compile(r"^exp(?:iry)?\s*date\s*:\s*(.+)$", re.IGNORECASE)),
+    ("filled_by", re.compile(r"^filled\s*by\s*:\s*(.+)$", re.IGNORECASE)),
 ]
 _RX_SECTION_HEADERS: dict[str, str] = {
     "diagnosis": "diagnosis",
@@ -33,6 +37,8 @@ _RX_SECTION_HEADERS: dict[str, str] = {
     "advice": "additional_instructions",
     "advice given": "additional_instructions",
     "tests advised": "tests_advised",
+    "medical facility": "medical_facility",
+    "(subscription)": "medication_name",
 }
 _RX_FORM_MED_RE = re.compile(
     r"\b(?P<form>TAB|CAP|SYP|INJ|DROPS|OINT)\.\s*(?P<name>[A-Z][A-Za-z0-9\-]+(?:\s+[A-Z][A-Za-z0-9\-]+)?)",
@@ -150,6 +156,39 @@ class DeterministicExtractor:
                     re.IGNORECASE,
                 ):
                     i += 1
+                    continue
+
+                if re.match(r"^for\s*\(", line, re.IGNORECASE) and i + 1 < len(lines):
+                    facts.append(
+                        CandidateFact(
+                            field_name="patient_identifier",
+                            extracted_value=lines[i + 1],
+                            original_wording=lines[i + 1],
+                            supporting_quote=lines[i + 1],
+                            page_number=page_num,
+                            confidence=0.80,
+                        )
+                    )
+                    i += 2
+                    continue
+
+                if line.lower() == "(inscription)":
+                    j = i + 1
+                    while j < len(lines) and not lines[j].startswith("(") and not re.match(
+                        r"^(?:seg|sig|mfgr|lot|exp)\b", lines[j], re.IGNORECASE
+                    ):
+                        facts.append(
+                            CandidateFact(
+                                field_name="medication_name",
+                                extracted_value=lines[j],
+                                original_wording=lines[j],
+                                supporting_quote=lines[j],
+                                page_number=page_num,
+                                confidence=0.78,
+                            )
+                        )
+                        j += 1
+                    i = j
                     continue
 
                 section_field = _RX_SECTION_HEADERS.get(line.rstrip(":").strip().lower())
