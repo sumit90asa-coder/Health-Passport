@@ -21,7 +21,7 @@ from app.core.config import get_settings
 from app.models.document_page import DocumentPage
 from app.models.patient import Patient
 from app.models.share_grant import ShareGrant
-from app.services.explainer import explain_medical_term
+from app.services.explainer import _HINGLISH_RE, _MARATHI_WORDS_RE, explain_medical_term
 from app.services.retrieval.access import get_authorized_document_ids
 from app.services.retrieval.engine import INSUFFICIENT_EVIDENCE_MSG, answer_question
 from app.services.voice.stt import LANGUAGE_MAP
@@ -44,12 +44,12 @@ _EXPLAIN_INTENT_RE = re.compile(
     re.IGNORECASE,
 )
 _RAG_INTENT_RE = re.compile(
-    r"\b(?:my\s+(?:last|latest|past|previous|uploaded|prescription|report|record|lab|blood|hba1c|glucose|bp|follow|diagnosis|medicine|medications?|dose|dosage|vitals?|test|results?)|"
+    r"\b(?:my\s+(?:last|latest|past|previous|uploaded|prescription|report|record|lab|blood|hba1c|glucose|bp|follow|diagnosis|medicine|medications?|dose|dosage|vitals?|test|results?|checkup|date)|"
     r"in\s+my\s+(?:record|records|report|reports|prescription|prescriptions|file|files)|"
     r"meri\s+(?:purani|pichli|last|report|prescription|dawai)|"
     r"mere\s+(?:report|record|dawai|prescription)|"
     r"what\s+was(?:\s+my|\s+the)?|which\s+medicine|what\s+medicine|recorded|prescribed|follow[- ]?up\s+instruction)\b|"
-    r"(?:मेरी\s*(?:पिछली|पुरानी|रिपोर्ट)|माझ्या\s*(?:रिपोर्ट|प्रिस्क्रिप्शन)|मेरा\s*(?:रिपोर्ट|रिकॉर्ड))",
+    r"(?:मेरी|मेरा|मेरे|माझ्या|माझी|माझा)\s*(?:पिछली|पुरानी|रिपोर्ट|रिकॉर्ड|प्रिस्क्रिप्शन|तपासणी|जांच|तारीख|दवाई|औषध)?",
     re.IGNORECASE,
 )
 
@@ -103,7 +103,8 @@ def _call_groq_text(system_prompt: str, user_prompt: str, max_tokens: int = 350)
                     {"role": "user", "content": user_prompt},
                 ],
                 "temperature": 0.0,
-                "max_tokens": max_tokens,
+                "max_tokens": max(max_tokens, 180),
+                "reasoning_effort": "low",
             },
             timeout=20.0,
         )
@@ -161,12 +162,14 @@ def _translate_query_to_english(query: str, language: str) -> str:
         "Preserve ALL numbers, units, drug names, test names (e.g. HbA1c), and negation exactly. "
         "Output ONLY the translated question, nothing else.",
         query,
-        max_tokens=120,
+        max_tokens=250,
     )
     return translated or query
 
 
-def _render_grounded_answer(english_answer: str, language: str, insufficient: bool) -> str:
+def _render_grounded_answer(
+    english_answer: str, language: str, insufficient: bool, query: str = ""
+) -> str:
     """Render a grounded RAG answer (or insufficient-evidence notice) in the target language."""
     if insufficient:
         if language in _INSUFFICIENT_BY_LANG:
@@ -175,30 +178,24 @@ def _render_grounded_answer(english_answer: str, language: str, insufficient: bo
             f"Translate this message strictly into {_language_label(language)}. "
             "Do not add any extra information or mention hidden documents.",
             INSUFFICIENT_EVIDENCE_MSG,
-            max_tokens=120,
+            max_tokens=180,
         )
         return translated or INSUFFICIENT_EVIDENCE_MSG
 
-    if language == "en":
-        return english_answer
-
     lang_desc = _language_label(language)
     rendered = _call_groq_text(
-        f"Rewrite the following grounded medical-record facts into concise, natural {lang_desc} "
-        "suitable for speaking aloud.\n"
+        f"Answer the patient's question naturally and concisely in {lang_desc} (1-2 clear sentences suitable for speaking aloud), "
+        "using ONLY the provided Grounded record facts.\n"
         "CRITICAL RULES:\n"
-        "1. Write ONLY the connecting/explanatory words in "
-        f"{lang_desc}.\n"
-        "2. Keep ALL medical terms, drug names (e.g., Amoxicillin, Paracetamol, Metformin), "
-        "lab test names (e.g., Haemoglobin, HbA1c, Fasting Glucose, Cholesterol, Creatinine), "
-        "clinical abbreviations (e.g., OD, BD, TDS, SOS, OPD), numbers, dosages, units (e.g., mg, g/dL, mg/dL, mmHg, %), "
-        "and dates in their EXACT original English spelling and pronunciation. "
-        "DO NOT translate medical terms into local dictionary words.\n"
-        "3. Preserve negation (no/none/negative) and uncertainty qualifiers EXACTLY.\n"
-        "4. Do NOT add facts, diagnoses, or treatment advice.\n"
-        "5. Plain text only (no markdown).",
-        english_answer,
-        max_tokens=300,
+        "1. Select only the facts relevant to the patient's question. Ignore unrelated OCR noise or artifacts "
+        "(such as 'Phone or address', 'oooo', patient IDs unless asked, or medicine expiry dates when asked for a checkup/visit date).\n"
+        "2. Write ALL normal prose, labels, and explanations cleanly in "
+        f"{lang_desc} (never leave broken English fragments like 'or' / 'if' / 'Phone' mixed into sentences).\n"
+        "3. Keep exact drug names (e.g., Paracetamol, Dolo650), test names (e.g., HbA1c, Glucose), numbers, units (mg, mg/dL), and dates verbatim.\n"
+        "4. Preserve negation and uncertainty qualifiers (e.g., 'if the fever continues', 'possible') accurately.\n"
+        "5. NEVER add outside facts, diagnoses, or treatment advice. Plain text only (no markdown).",
+        f"Patient question: {query}\n\nGrounded record facts:\n{english_answer}",
+        max_tokens=450,
     )
     return rendered or english_answer
 
@@ -238,6 +235,24 @@ def resolve_authorized_doc_context(
     return authorized_ids, context_text
 
 
+_DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
+_KANNADA_RE = re.compile(r"[\u0C80-\u0CFF]")
+
+
+def _resolve_script_language(text: str, query: str, fallback_lang: str) -> str:
+    """Ensure Devanagari/Kannada queries and replies use a matching TTS/reply language."""
+    combined = f"{query}\n{text}"
+    if _DEVANAGARI_RE.search(combined):
+        if fallback_lang == "mr" or _MARATHI_WORDS_RE.search(combined):
+            return "mr"
+        return "hi"
+    if _KANNADA_RE.search(combined):
+        return "kn"
+    if fallback_lang == "en" and _HINGLISH_RE.search(combined):
+        return "hinglish"
+    return fallback_lang
+
+
 async def route_assistant_query(
     db: Session,
     patient: Patient,
@@ -253,6 +268,8 @@ async def route_assistant_query(
     resolved_lang = (language or "en").strip().lower()
     if resolved_lang == "auto":
         resolved_lang = "en"
+    if resolved_lang == "en":
+        resolved_lang = _resolve_script_language("", query, resolved_lang)
 
     route = classify_intent(query)
 
@@ -307,13 +324,16 @@ async def route_assistant_query(
         ] if not insufficient else []
         if not insufficient and not citations:
             insufficient = True
-        answer = _render_grounded_answer(rag_result.answer, resolved_lang, insufficient)
+        answer = _render_grounded_answer(
+            rag_result.answer, resolved_lang, insufficient, query=query
+        )
 
-    audio_b64 = await synthesize(answer, resolved_lang) if with_tts else None
+    reply_lang = _resolve_script_language(answer, query, resolved_lang)
+    audio_b64 = await synthesize(answer, reply_lang) if with_tts else None
 
     return AssistantResult(
         route=route,
-        language=resolved_lang,
+        language=reply_lang,
         transcript=query,
         answer=answer,
         citations=citations,

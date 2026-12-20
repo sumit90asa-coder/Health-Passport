@@ -98,6 +98,7 @@ export function AskPage() {
   const [question, setQuestion] = useState("");
   const voiceLang = language || "auto";
   const [activeConvId, setActiveConvId] = useState<string | undefined>(undefined);
+  const [historyBaseCount, setHistoryBaseCount] = useState<number | null>(null);
   const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [autoPlayVoice, setAutoPlayVoice] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
@@ -117,12 +118,21 @@ export function AskPage() {
   const stopPlayback = () => {
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     setPlayingId(null);
+  };
+
+  // Prime the audio element synchronously during a user click/tap so mobile browsers allow async autoplay.
+  const unlockAudio = () => {
+    if (!autoPlayVoice || typeof Audio === "undefined") return;
+    const audio = audioRef.current ?? new Audio();
+    audioRef.current = audio;
+    audio.src =
+      "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+    void audio.play().catch(() => {});
   };
 
   const playReply = (turn: AssistantTurn) => {
@@ -136,8 +146,9 @@ export function AskPage() {
       const src = turn.audio_url_or_base64.startsWith("data:") || turn.audio_url_or_base64.startsWith("http")
         ? turn.audio_url_or_base64
         : `data:audio/mpeg;base64,${turn.audio_url_or_base64}`;
-      const audio = new Audio(src);
+      const audio = audioRef.current ?? new Audio();
       audioRef.current = audio;
+      audio.src = src;
       setPlayingId(turn.id);
       audio.onended = () => setPlayingId(null);
       audio.onerror = () => setPlayingId(null);
@@ -188,15 +199,29 @@ export function AskPage() {
     enabled: Boolean(activeConvId),
   });
 
+  const handleAssistantSuccess = (res: AssistantResponse, viaVoice: boolean) => {
+    const turn: AssistantTurn = {
+      ...res,
+      id: `${Date.now()}-${Math.random()}`,
+      viaVoice,
+    };
+    setHistoryBaseCount((prev) =>
+      prev === null ? (detailQuery.data?.messages.length ?? 0) : prev
+    );
+    setTurns((prev) => [...prev, turn]);
+    if (res.conversation_id) {
+      setActiveConvId(res.conversation_id);
+      void queryClient.invalidateQueries({ queryKey: ["retrieval-conversations"] });
+    }
+    if (!viaVoice) setQuestion("");
+    setVoiceError(null);
+    if (autoPlayVoice) playReply(turn);
+  };
+
   const assistantQueryMutation = useMutation({
-    mutationFn: (q: string) => assistantApi.query(q, voiceLang),
-    onSuccess: (res) => {
-      const turn: AssistantTurn = { ...res, id: `${Date.now()}-${Math.random()}`, viaVoice: false };
-      setTurns((prev) => [...prev, turn]);
-      setActiveConvId(undefined);
-      setQuestion("");
-      setVoiceError(null);
-    },
+    mutationFn: (q: string) =>
+      assistantApi.query(q, voiceLang, undefined, undefined, activeConvId),
+    onSuccess: (res) => handleAssistantSuccess(res, false),
     onError: (err) => {
       if (err instanceof AssistantError) {
         setVoiceError(STT_ERROR_HINTS[err.code] ?? err.message);
@@ -207,14 +232,9 @@ export function AskPage() {
   });
 
   const voiceMutation = useMutation({
-    mutationFn: (blob: Blob) => assistantApi.voice(blob, voiceLang),
-    onSuccess: (res) => {
-      const turn: AssistantTurn = { ...res, id: `${Date.now()}-${Math.random()}`, viaVoice: true };
-      setTurns((prev) => [...prev, turn]);
-      setActiveConvId(undefined);
-      setVoiceError(null);
-      if (autoPlayVoice) playReply(turn);
-    },
+    mutationFn: (blob: Blob) =>
+      assistantApi.voice(blob, voiceLang, undefined, undefined, activeConvId),
+    onSuccess: (res) => handleAssistantSuccess(res, true),
     onError: (err) => {
       if (err instanceof AssistantError) {
         setVoiceError(STT_ERROR_HINTS[err.code] ?? err.message);
@@ -230,13 +250,18 @@ export function AskPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => retrievalApi.deleteConversation(id),
     onSuccess: (_data, deletedId) => {
-      if (activeConvId === deletedId) setActiveConvId(undefined);
+      if (activeConvId === deletedId) {
+        setActiveConvId(undefined);
+        setHistoryBaseCount(null);
+        setTurns([]);
+      }
       queryClient.invalidateQueries({ queryKey: ["retrieval-conversations"] });
     },
   });
 
   const stopRecording = () => {
     clearRecordingTimer();
+    unlockAudio();
     const rec = recorderRef.current;
     if (rec && rec.state !== "inactive") {
       rec.stop();
@@ -292,13 +317,16 @@ export function AskPage() {
     }
   };
 
-  const messages = detailQuery.data?.messages ?? [];
+  const allMessages = detailQuery.data?.messages ?? [];
+  const messages =
+    historyBaseCount === null ? allMessages : allMessages.slice(0, historyBaseCount);
   const isBusy = assistantQueryMutation.isPending || voiceMutation.isPending;
 
   const submitQuestion = (text: string) => {
     const cleaned = text.trim();
     if (!cleaned || isBusy) return;
     setVoiceError(null);
+    unlockAudio();
     assistantQueryMutation.mutate(cleaned);
   };
 
@@ -434,6 +462,7 @@ export function AskPage() {
                 type="button"
                 onClick={() => {
                   setActiveConvId(undefined);
+                  setHistoryBaseCount(null);
                   setTurns([]);
                 }}
                 className="inline-flex items-center gap-1 rounded-full bg-[#16171d] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#272935]"
@@ -471,6 +500,7 @@ export function AskPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      setHistoryBaseCount(null);
                       setTurns([]);
                       setActiveConvId(conv.id);
                     }}

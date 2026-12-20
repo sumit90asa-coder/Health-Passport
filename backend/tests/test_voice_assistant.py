@@ -373,3 +373,128 @@ def test_classify_intent_distinguishes_general_terms_from_personal_records():
     assert classify_intent("what is my prescribed medicine") == "rag"
     assert classify_intent("What was the recorded glucose value?") == "rag"
     assert classify_intent("What was my latest haemoglobin result?") == "rag"
+
+
+def test_devanagari_query_selects_hindi_or_marathi_tts_even_when_ui_is_english(
+    client, monkeypatch
+):
+    from app.services.voice import router as vrouter
+
+    tts_calls: list[tuple[str, str]] = []
+
+    monkeypatch.setattr(
+        vrouter,
+        "explain_medical_term",
+        lambda term, context="", language=None: SimpleNamespace(
+            explanation=(
+                "पैरासिटामोल बुखार कम करने वाली दवा है।"
+                if language == "hi"
+                else "पॅरासिटामॉल ही ताप कमी करणारी गोळी आहे."
+            )
+        ),
+    )
+
+    async def fake_synth(text: str, lang: str) -> str:
+        tts_calls.append((lang, text))
+        return "FAKE_DEVANAGARI_MP3"
+
+    monkeypatch.setattr(vrouter, "synthesize", fake_synth)
+
+    r_hi = client.post(
+        "/api/v1/assistant/query",
+        json={"question": "पैरासिटामोल क्या है?", "language": "en"},
+        headers={"X-Patient-Email": "alice@example.invalid"},
+    )
+    assert r_hi.status_code == 200
+    assert r_hi.json()["language"] == "hi"
+    assert r_hi.json()["audio_url_or_base64"] == "FAKE_DEVANAGARI_MP3"
+
+    r_mr = client.post(
+        "/api/v1/assistant/query",
+        json={"question": "डोलो 650 म्हणजे काय?", "language": "en"},
+        headers={"X-Patient-Email": "alice@example.invalid"},
+    )
+    assert r_mr.status_code == 200
+    assert r_mr.json()["language"] == "mr"
+    assert r_mr.json()["audio_url_or_base64"] == "FAKE_DEVANAGARI_MP3"
+    assert [lang for lang, _ in tts_calls] == ["hi", "mr"]
+
+
+def test_marathi_checkup_date_query_retrieves_date_from_records(
+    client, db_session, monkeypatch
+):
+    from app.models.document import Document
+    from app.models.document_page import DocumentPage
+    from app.models.patient import Patient
+    from app.models.retrieval import DocumentChunk
+    from app.services.voice import router as vrouter
+
+    patient = Patient(name="Mr Date", email="mr.date@example.invalid", patient_code="HP-MR01")
+    db_session.add(patient)
+    db_session.flush()
+    doc = Document(
+        patient_id=patient.id,
+        original_filename="rx_sample.pdf",
+        storage_key="rx-sample-date-key",
+        mime_type="application/pdf",
+        document_type="prescription",
+        processing_status="completed",
+        page_count=1,
+        checksum="chk-mr-date-1",
+    )
+    db_session.add(doc)
+    db_session.flush()
+    page = DocumentPage(
+        document_id=doc.id,
+        page_number=1,
+        extracted_text="Date 02-11-2026\nReview date 09-11-2026",
+        extraction_method="embedded_pdf",
+        processing_status="completed",
+    )
+    db_session.add(page)
+    db_session.add(
+        DocumentChunk(
+            document_id=doc.id,
+            patient_id=patient.id,
+            page_number=1,
+            chunk_index=0,
+            chunk_text="Date 02-11-2026\nReview date 09-11-2026",
+        )
+    )
+    db_session.commit()
+
+    monkeypatch.setattr(vrouter, "_call_groq_text", lambda *a, **kw: None)
+
+    async def fake_synth(text: str, lang: str) -> str:
+        return f"AUDIO_{lang}"
+
+    monkeypatch.setattr(vrouter, "synthesize", fake_synth)
+
+    res = client.post(
+        "/api/v1/assistant/query",
+        json={"question": "माझ्या तपासणीची तारीख सांगा", "language": "en"},
+        headers={"X-Patient-Email": "mr.date@example.invalid"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["route"] == "rag"
+    assert body["language"] == "mr"
+    assert body["insufficient_evidence"] is False
+    assert "02-11-2026" in body["answer"]
+    assert body["audio_url_or_base64"] == "AUDIO_mr"
+    assert body["conversation_id"]
+
+    # Saved conversation appears in /retrieval/conversations and survives reloads.
+    convs = client.get(
+        "/api/v1/retrieval/conversations",
+        headers={"X-Patient-Email": "mr.date@example.invalid"},
+    )
+    assert convs.status_code == 200
+    assert any(c["id"] == body["conversation_id"] for c in convs.json())
+
+    detail = client.get(
+        f"/api/v1/retrieval/conversations/{body['conversation_id']}",
+        headers={"X-Patient-Email": "mr.date@example.invalid"},
+    )
+    assert detail.status_code == 200
+    assert len(detail.json()["messages"]) == 2

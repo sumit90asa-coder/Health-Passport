@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -16,6 +17,7 @@ from app.core.auth import get_current_patient
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.patient import Patient
+from app.models.retrieval import RetrievalConversation, RetrievalMessage
 from app.schemas.retrieval import CitationItem
 from app.services.voice.router import (
     _call_groq_text,
@@ -76,9 +78,11 @@ class AssistantQueryRequest(BaseModel):
     language: str = Field(default="en", min_length=2, max_length=16)
     document_id: uuid.UUID | None = None
     share_token: str | None = Field(default=None, max_length=128)
+    conversation_id: uuid.UUID | None = None
 
 
 class AssistantResponse(BaseModel):
+    conversation_id: uuid.UUID | None = None
     route: str
     language: str
     transcript: str
@@ -87,6 +91,56 @@ class AssistantResponse(BaseModel):
     insufficient_evidence: bool
     audio_url_or_base64: str | None = None
     detected_language: str | None = None
+
+
+def _persist_assistant_turn(
+    db: Session,
+    patient: Patient,
+    user_text: str,
+    result,
+    conversation_id: uuid.UUID | None,
+) -> uuid.UUID:
+    """Save user and assistant turns into RetrievalConversation so Ask history survives reload."""
+    owner_email = patient.email.strip().lower()
+    conv: RetrievalConversation | None = None
+    if conversation_id is not None:
+        conv = (
+            db.query(RetrievalConversation)
+            .filter(
+                RetrievalConversation.id == conversation_id,
+                RetrievalConversation.owner_email == owner_email,
+            )
+            .first()
+        )
+    if conv is None:
+        conv = RetrievalConversation(
+            owner_email=owner_email,
+            title=user_text.strip()[:80] or "Medical record query",
+        )
+        db.add(conv)
+        db.flush()
+
+    db.add(
+        RetrievalMessage(
+            conversation_id=conv.id,
+            role="user",
+            content=user_text.strip(),
+            citations=[],
+            insufficient_evidence=False,
+        )
+    )
+    db.add(
+        RetrievalMessage(
+            conversation_id=conv.id,
+            role="assistant",
+            content=result.answer,
+            citations=result.citations,
+            insufficient_evidence=result.insufficient_evidence,
+        )
+    )
+    conv.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return conv.id
 
 
 def _error_payload(code: str, message: str) -> dict:
@@ -266,7 +320,15 @@ async def assistant_query(
         authorized_ids=authorized_ids,
         doc_context=doc_context,
     )
+    conv_id = (
+        None
+        if payload.share_token
+        else _persist_assistant_turn(
+            db, patient, payload.question.strip(), result, payload.conversation_id
+        )
+    )
     return AssistantResponse(
+        conversation_id=conv_id,
         route=result.route,
         language=result.language,
         transcript=result.transcript,
@@ -284,6 +346,7 @@ async def assistant_voice(
     language: str = Form("auto"),
     document_id: uuid.UUID | None = Form(None),
     share_token: str | None = Form(None),
+    conversation_id: uuid.UUID | None = Form(None),
     db: Session = Depends(get_db),
     patient: Patient = Depends(get_current_patient),
 ) -> AssistantResponse:
@@ -329,7 +392,15 @@ async def assistant_voice(
         doc_context=doc_context,
         detected_language=detected,
     )
+    conv_id = (
+        None
+        if share_token
+        else _persist_assistant_turn(
+            db, patient, stt_res.transcript, result, conversation_id
+        )
+    )
     return AssistantResponse(
+        conversation_id=conv_id,
         route=result.route,
         language=result.language,
         transcript=result.transcript,

@@ -70,6 +70,12 @@ _MULTILINGUAL_TERM_MAP: dict[str, tuple[str, ...]] = {
     "नाडी": ("pulse",),
     "वजन": ("weight",),
     "तापमान": ("temperature", "temp"),
+    "तारीख": ("date", "review", "visit"),
+    "दिनांक": ("date", "review", "visit"),
+    "तपासणी": ("checkup", "date", "review", "visit"),
+    "जांच": ("checkup", "date", "test", "review"),
+    "सांगा": ("tell",),
+    "बताओ": ("tell",),
 }
 
 _HEADING_RE = re.compile(

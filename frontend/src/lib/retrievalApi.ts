@@ -103,6 +103,7 @@ export const ASSISTANT_LANGUAGES: AssistantLanguageOption[] = [
   { code: "mr", label: "मराठी", bcp47: "mr-IN" },
   { code: "sd", label: "سنڌي", bcp47: "sd-IN" },
   { code: "kn", label: "ಕನ್ನಡ", bcp47: "kn-IN" },
+  { code: "hinglish", label: "Hinglish", bcp47: "hi-IN" },
 ];
 
 export function getLanguageMeta(code: string): AssistantLanguageOption {
@@ -116,6 +117,7 @@ export function getLanguageMeta(code: string): AssistantLanguageOption {
 }
 
 export interface AssistantResponse {
+  conversation_id?: string | null;
   route: "explain" | "rag" | string;
   language: string;
   transcript: string;
@@ -161,7 +163,8 @@ export const assistantApi = {
     question: string,
     language: string,
     documentId?: string,
-    shareToken?: string
+    shareToken?: string,
+    conversationId?: string
   ): Promise<AssistantResponse> {
     const res = await fetch(`${API_BASE}/assistant/query`, {
       method: "POST",
@@ -171,6 +174,7 @@ export const assistantApi = {
         language,
         document_id: documentId ?? null,
         share_token: shareToken ?? null,
+        conversation_id: conversationId ?? null,
       }),
     });
     return parseAssistantResponse(res);
@@ -180,7 +184,8 @@ export const assistantApi = {
     audioBlob: Blob,
     language: string,
     documentId?: string,
-    shareToken?: string
+    shareToken?: string,
+    conversationId?: string
   ): Promise<AssistantResponse> {
     const ext = audioBlob.type.includes("mp4")
       ? "mp4"
@@ -194,6 +199,7 @@ export const assistantApi = {
     form.append("language", language);
     if (documentId) form.append("document_id", documentId);
     if (shareToken) form.append("share_token", shareToken);
+    if (conversationId) form.append("conversation_id", conversationId);
     const res = await fetch(`${API_BASE}/assistant/voice`, {
       method: "POST",
       headers: authHeaders(),

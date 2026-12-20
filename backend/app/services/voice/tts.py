@@ -48,8 +48,11 @@ def prepare_speech_text(text: str, max_chars: int = 360) -> str:
 
 async def synthesize(text: str, language: str) -> str | None:
     """Return base64-encoded MP3 audio string, or None when unavailable/failed."""
-    voice = EDGE_TTS_VOICES.get((language or "").strip().lower())
+    lang_key = (language or "").strip().lower()
     spoken = prepare_speech_text(text)
+    if lang_key in ("en", "auto", "") and re.search(r"[\u0900-\u097F]", spoken):
+        lang_key = "hi"
+    voice = EDGE_TTS_VOICES.get(lang_key)
     if not voice or not spoken:
         return None
     try:
