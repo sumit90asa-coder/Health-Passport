@@ -1,0 +1,14 @@
+services:
+  rag:
+    build: .
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    volumes:
+      - rag_db:/app/data
+    environment:
+      - RAG_DB_PATH=/app/data/rag_data.db
+
+volumes:
+  rag_db:

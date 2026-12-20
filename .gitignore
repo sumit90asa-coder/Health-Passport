@@ -23,6 +23,7 @@ playwright-report/
 # Private uploaded medical documents
 storage/*
 !storage/.gitkeep
+backend/storage/*
 
 # Logs & OS
 *.log

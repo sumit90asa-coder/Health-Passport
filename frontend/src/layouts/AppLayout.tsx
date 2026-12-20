@@ -39,6 +39,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <NavLink to="/timeline" className={navClass}>
                 Timeline
               </NavLink>
+              <NavLink to="/ask" className={navClass}>
+                Ask
+              </NavLink>
             </nav>
           </div>
 

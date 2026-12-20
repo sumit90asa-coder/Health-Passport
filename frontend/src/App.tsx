@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppLayout } from "./layouts/AppLayout";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { TimelinePage } from "./pages/TimelinePage";
+import { AskPage } from "./pages/AskPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +21,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<WorkspacePage />} />
             <Route path="/timeline" element={<TimelinePage />} />
+            <Route path="/ask" element={<AskPage />} />
           </Routes>
         </AppLayout>
       </BrowserRouter>

@@ -1,8 +1,9 @@
 from fastapi import APIRouter
 
-from app.api.v1 import documents, health, timeline
+from app.api.v1 import documents, health, retrieval, timeline
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(documents.router)
 api_router.include_router(timeline.router)
+api_router.include_router(retrieval.router)
