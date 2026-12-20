@@ -1,3 +1,4 @@
+from typing import Literal
 import uuid
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict
@@ -75,6 +76,7 @@ class FactCorrectionRequest(BaseModel):
 class ExplainTermRequest(BaseModel):
     term: str
     context: str = ""
+    language: Literal["en", "hi", "mr"] | None = None
 
 
 class ExplainTermResponse(BaseModel):

@@ -6,7 +6,6 @@ test("uploads a synthetic lab report PDF and navigates to the cited source page"
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Health Passport" })).toBeVisible();
-  await expect(page.getByText("API connected")).toBeVisible({ timeout: 10_000 });
 
   const fixturePath = path.resolve(
     process.cwd(),

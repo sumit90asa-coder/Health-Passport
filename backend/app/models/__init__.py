@@ -8,11 +8,13 @@ from app.models.retrieval import (
     RetrievalConversation,
     RetrievalMessage,
 )
+from app.models.session import UserSession
 from app.models.share_grant import ShareGrant, ShareGrantDocument
 from app.models.timeline_event import TimelineEvent
 
 __all__ = [
     "Patient",
+    "UserSession",
     "Document",
     "DocumentPage",
     "ExtractedFact",

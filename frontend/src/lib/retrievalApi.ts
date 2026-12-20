@@ -53,13 +53,18 @@ async function parseJson<T>(res: Response): Promise<T> {
 }
 
 export const retrievalApi = {
-  async ask(question: string, conversationId?: string): Promise<AskResponse> {
+  async ask(
+    question: string,
+    conversationId?: string,
+    language?: "en" | "hi" | "mr"
+  ): Promise<AskResponse> {
     const res = await fetch(`${API_BASE}/retrieval/ask`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({
         question,
         conversation_id: conversationId ?? null,
+        language: language ?? null,
       }),
     });
     return parseJson<AskResponse>(res);

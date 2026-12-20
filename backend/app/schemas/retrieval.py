@@ -1,3 +1,4 @@
+from typing import Literal
 import uuid
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
@@ -6,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     conversation_id: uuid.UUID | None = None
+    language: Literal["en", "hi", "mr"] | None = None
 
 
 class CitationItem(BaseModel):

@@ -11,6 +11,7 @@ Guarantees:
 import re
 import uuid
 from dataclasses import dataclass
+from typing import Literal
 
 from sqlalchemy.orm import Session, joinedload
 
@@ -23,6 +24,12 @@ INSUFFICIENT_EVIDENCE_MSG = (
     "Insufficient evidence: I could not find this information in the medical records available to you."
 )
 
+_INSUFFICIENT_BY_LANG: dict[str, str] = {
+    "en": INSUFFICIENT_EVIDENCE_MSG,
+    "hi": "पर्याप्त प्रमाण नहीं मिला: मुझे आपके लिए उपलब्ध चिकित्सा रिकॉर्ड में यह जानकारी नहीं मिली।",
+    "mr": "पुरेसा पुरावा सापडला नाही: तुमच्यासाठी उपलब्ध वैद्यकीय नोंदींमध्ये ही माहिती सापडली नाही.",
+}
+
 # Structural/question words that should NOT match bare headings like "DOD PRESCRIPTION".
 _STOPWORDS = {
     "what", "was", "were", "is", "are", "the", "my", "in", "on", "of", "for",
@@ -34,6 +41,33 @@ _STOPWORDS = {
     "please", "can", "you", "your", "prescription", "summary", "discharge",
     "instructions", "medicine", "medicines", "medication", "medications", "drug", "drugs",
     "follow", "followup",
+    # Common Hindi/Marathi question words
+    "क्या", "था", "थी", "थे", "है", "हैं", "मेरा", "मेरी", "मेरे", "माझा", "माझी", "माझे",
+    "काय", "होता", "होती", "होते", "आहे", "आहेत", "कौन", "कोणत्या", "कोणती", "किती",
+    "में", "मध्ये", "का", "के", "की", "चा", "ची", "चे", "पिछला", "शेवटचा", "परिणाम", "मान", "मूल्य",
+}
+
+_MULTILINGUAL_TERM_MAP: dict[str, tuple[str, ...]] = {
+    "हीमोग्लोबिन": ("haemoglobin", "hemoglobin"),
+    "हिमोग्लोबिन": ("haemoglobin", "hemoglobin"),
+    "ग्लूकोज": ("glucose",),
+    "ग्लुकोज": ("glucose",),
+    "शुगर": ("glucose", "sugar"),
+    "साखर": ("glucose", "sugar"),
+    "कोलेस्ट्रॉल": ("cholesterol",),
+    "कोलेस्टेरॉल": ("cholesterol",),
+    "क्रिएटिनिन": ("creatinine",),
+    "क्रिएटिनाइन": ("creatinine",),
+    "पोटैशियम": ("potassium",),
+    "पोटॅशियम": ("potassium",),
+    "सोडियम": ("sodium",),
+    "बुखार": ("fever",),
+    "ताप": ("fever",),
+    "पल्स": ("pulse",),
+    "नाड़ी": ("pulse",),
+    "नाडी": ("pulse",),
+    "वजन": ("weight",),
+    "तापमान": ("temperature", "temp"),
 }
 
 _HEADING_RE = re.compile(
@@ -44,9 +78,9 @@ _HEADING_RE = re.compile(
 
 # Intent mapping from natural-language questions to structured ExtractedFact field names.
 _INTENT_FIELDS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
-    (re.compile(r"\b(?:medicine|medicines|medication|medications|drug|drugs|tablet|capsule)\b", re.I), ("medication_name", "strength", "dosage_directions", "duration")),
-    (re.compile(r"\bfollow[- ]?up\b", re.I), ("follow_up_instructions", "follow_up_date", "additional_instructions")),
-    (re.compile(r"\b(?:blood\s+pressure|bp)\b", re.I), ("vital_signs",)),
+    (re.compile(r"\b(?:medicine|medicines|medication|medications|drug|drugs|tablet|capsule)\b|(?:दवा|दवाई|दवाइयाँ|दवाइयां|औषध|औषधे|गोळी|गोळ्या)", re.I), ("medication_name", "strength", "dosage_directions", "duration")),
+    (re.compile(r"\bfollow[- ]?up\b|(?:फॉलो[- ]?अप|दोबारा|पुढची\s*भेट|पुनर्तपासणी|सल्ले|सलाह)", re.I), ("follow_up_instructions", "follow_up_date", "additional_instructions")),
+    (re.compile(r"\b(?:blood\s+pressure|bp)\b|(?:ब्लड\s*प्रेशर|रक्तचाप|रक्तदाब|बीपी)", re.I), ("vital_signs",)),
     (re.compile(r"\bhba1c\b", re.I), ("lab_result",)),
 )
 
@@ -59,12 +93,14 @@ class RetrievalAnswer:
 
 
 def _query_terms(question: str) -> list[str]:
-    tokens = re.findall(r"[a-zA-Z0-9]+", question.lower())
+    tokens = re.findall(r"[a-zA-Z0-9\u0900-\u097F]+", question.lower())
     meaningful = [t for t in tokens if len(t) >= 2 and t not in _STOPWORDS]
     expanded: list[str] = []
     for t in meaningful:
         expanded.append(t)
-        if t == "hemoglobin":
+        if t in _MULTILINGUAL_TERM_MAP:
+            expanded.extend(_MULTILINGUAL_TERM_MAP[t])
+        elif t == "hemoglobin":
             expanded.append("haemoglobin")
         elif t == "haemoglobin":
             expanded.append("hemoglobin")
@@ -84,11 +120,18 @@ def _clean_text(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def answer_question(db: Session, patient: Patient, question: str) -> RetrievalAnswer:
+def answer_question(
+    db: Session,
+    patient: Patient,
+    question: str,
+    language: Literal["en", "hi", "mr"] | None = None,
+) -> RetrievalAnswer:
+    insufficient_msg = _INSUFFICIENT_BY_LANG.get(language or "en", INSUFFICIENT_EVIDENCE_MSG)
+
     # Step 1: Strictly resolve authorized documents on the backend BEFORE any query.
     authorized_ids: set[uuid.UUID] = get_authorized_document_ids(db, patient)
     if not authorized_ids:
-        return RetrievalAnswer(INSUFFICIENT_EVIDENCE_MSG, [], True)
+        return RetrievalAnswer(insufficient_msg, [], True)
 
     q_lower = question.lower()
     terms = _query_terms(question)
@@ -98,7 +141,9 @@ def answer_question(db: Session, patient: Patient, question: str) -> RetrievalAn
     is_followup_query = bool(_INTENT_FIELDS[1][0].search(q_lower))
     is_bp_query = bool(_INTENT_FIELDS[2][0].search(q_lower))
     is_hba1c_query = bool(_INTENT_FIELDS[3][0].search(q_lower))
-    is_blood_group_query = bool(re.search(r"\bblood\s+group\b|\bblood\s+type\b", q_lower))
+    is_blood_group_query = bool(
+        re.search(r"\bblood\s+group\b|\bblood\s+type\b|ब्लड\s*ग्रुप|रक्तगट", q_lower)
+    )
 
     # Step 2: Check structured ExtractedFact rows strictly inside authorized_ids first.
     if is_med_query or is_followup_query:
@@ -158,7 +203,7 @@ def answer_question(db: Session, patient: Patient, question: str) -> RetrievalAn
         .all()
     )
     if not chunks:
-        return RetrievalAnswer(INSUFFICIENT_EVIDENCE_MSG, [], True)
+        return RetrievalAnswer(insufficient_msg, [], True)
 
     matches: list[tuple[int, DocumentChunk, str]] = []
     for chunk in chunks:
@@ -206,7 +251,7 @@ def answer_question(db: Session, patient: Patient, question: str) -> RetrievalAn
                 matches.append((score, chunk, line))
 
     if not matches:
-        return RetrievalAnswer(INSUFFICIENT_EVIDENCE_MSG, [], True)
+        return RetrievalAnswer(insufficient_msg, [], True)
 
     matches.sort(key=lambda item: (-item[0], item[1].page_number))
 
@@ -240,6 +285,6 @@ def answer_question(db: Session, patient: Patient, question: str) -> RetrievalAn
             break
 
     if not answer_lines or not citations:
-        return RetrievalAnswer(INSUFFICIENT_EVIDENCE_MSG, [], True)
+        return RetrievalAnswer(insufficient_msg, [], True)
 
     return RetrievalAnswer("\n".join(answer_lines), citations, False)

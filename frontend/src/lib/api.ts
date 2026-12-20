@@ -4,7 +4,28 @@ import type { DocumentDetail, DocumentSummary, HealthStatus } from "../types/doc
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api/v1";
 const USER_EMAIL_KEY = "hp_user_email";
+const SESSION_TOKEN_KEY = "hp_session_token";
 export const DEFAULT_PATIENT_EMAIL = "demo.patient@example.invalid";
+
+export function getSessionToken(): string | null {
+  try {
+    return localStorage.getItem(SESSION_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setSessionToken(token: string | null): void {
+  try {
+    if (token) {
+      localStorage.setItem(SESSION_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts.
+  }
+}
 
 export function getCurrentUserEmail(): string {
   try {
@@ -22,8 +43,68 @@ export function setCurrentUserEmail(email: string): void {
   }
 }
 
+export function getAuthCacheKey(): string {
+  const token = getSessionToken();
+  return token ? `session:${token.slice(0, 12)}` : `demo:${getCurrentUserEmail()}`;
+}
+
 export function authHeaders(): Record<string, string> {
+  const token = getSessionToken();
+  if (token) {
+    return { Authorization: `Bearer ${token}` };
+  }
   return { "X-Patient-Email": getCurrentUserEmail() };
+}
+
+export interface PatientProfile {
+  id: string;
+  patient_code: string;
+  name: string;
+  email: string;
+  date_of_birth: string | null;
+  phone: string | null;
+  blood_group: string | null;
+  allergies: string | null;
+  emergency_contact: string | null;
+  created_at: string;
+  is_authenticated_session: boolean;
+}
+
+export interface AuthSessionResponse {
+  access_token: string;
+  token_type: string;
+  expires_at: string;
+  user: PatientProfile;
+}
+
+export interface SessionInfo {
+  id: string;
+  user_agent: string | null;
+  created_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  is_active: boolean;
+  is_current: boolean;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+  date_of_birth?: string;
+  phone?: string;
+  blood_group?: string;
+  allergies?: string;
+  emergency_contact?: string;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  date_of_birth?: string;
+  phone?: string;
+  blood_group?: string;
+  allergies?: string;
+  emergency_contact?: string;
 }
 
 export interface ShareGrant {
@@ -98,6 +179,9 @@ export class ApiError extends Error {
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
+    if (res.status === 401 && getSessionToken()) {
+      setSessionToken(null);
+    }
     let message = `Request failed (${res.status})`;
     try {
       const body = (await res.json()) as { detail?: string };
@@ -110,9 +194,14 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
+function viewerQueryParam(): string {
+  const token = getSessionToken();
+  if (token) return `session_token=${encodeURIComponent(token)}`;
+  return `viewer=${encodeURIComponent(getCurrentUserEmail())}`;
+}
+
 export function getPreviewUrl(documentId: string, pageNumber?: number): string {
-  const viewer = encodeURIComponent(getCurrentUserEmail());
-  const base = `${API_BASE}/documents/${documentId}/preview?viewer=${viewer}`;
+  const base = `${API_BASE}/documents/${documentId}/preview?${viewerQueryParam()}`;
   return pageNumber ? `${base}#page=${pageNumber}` : base;
 }
 
@@ -121,8 +210,7 @@ export function getSharedPreviewUrl(
   documentId: string,
   pageNumber?: number
 ): string {
-  const viewer = encodeURIComponent(getCurrentUserEmail());
-  const base = `${API_BASE}/shares/link/${encodeURIComponent(token)}/documents/${documentId}/preview?viewer=${viewer}`;
+  const base = `${API_BASE}/shares/link/${encodeURIComponent(token)}/documents/${documentId}/preview?${viewerQueryParam()}`;
   return pageNumber ? `${base}#page=${pageNumber}` : base;
 }
 
@@ -132,9 +220,73 @@ export function getCropUrl(
   bbox: number[]
 ): string {
   const [x1, y1, x2, y2] = bbox;
-  const viewer = encodeURIComponent(getCurrentUserEmail());
-  return `${API_BASE}/documents/${documentId}/crop?page=${pageNumber}&x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}&viewer=${viewer}`;
+  return `${API_BASE}/documents/${documentId}/crop?page=${pageNumber}&x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}&${viewerQueryParam()}`;
 }
+
+export const authApi = {
+  async register(payload: RegisterPayload): Promise<AuthSessionResponse> {
+    const res = await fetch(`${API_BASE}/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await handleResponse<AuthSessionResponse>(res);
+    setSessionToken(data.access_token);
+    setCurrentUserEmail(data.user.email);
+    return data;
+  },
+
+  async login(email: string, password: string): Promise<AuthSessionResponse> {
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await handleResponse<AuthSessionResponse>(res);
+    setSessionToken(data.access_token);
+    setCurrentUserEmail(data.user.email);
+    return data;
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+    } finally {
+      setSessionToken(null);
+      setCurrentUserEmail(DEFAULT_PATIENT_EMAIL);
+    }
+  },
+
+  async getMe(): Promise<PatientProfile> {
+    const res = await fetch(`${API_BASE}/auth/me`, { headers: authHeaders() });
+    return handleResponse<PatientProfile>(res);
+  },
+
+  async updateMe(payload: UpdateProfilePayload): Promise<PatientProfile> {
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<PatientProfile>(res);
+  },
+
+  async listSessions(): Promise<SessionInfo[]> {
+    const res = await fetch(`${API_BASE}/auth/sessions`, { headers: authHeaders() });
+    return handleResponse<SessionInfo[]>(res);
+  },
+
+  async revokeSession(sessionId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/auth/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    });
+    await handleResponse<{ status: string }>(res);
+  },
+};
 
 export const api = {
   async health(): Promise<HealthStatus> {
@@ -160,7 +312,8 @@ export const api = {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", `${API_BASE}/documents/upload`);
-      xhr.setRequestHeader("X-Patient-Email", getCurrentUserEmail());
+      const headers = authHeaders();
+      Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
 
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && onProgress) {
@@ -269,7 +422,8 @@ export const api = {
     documentId: string,
     term: string,
     context: string = "",
-    shareToken?: string
+    shareToken?: string,
+    language?: "en" | "hi" | "mr"
   ): Promise<ExplainTermResult> {
     const url = shareToken
       ? `${API_BASE}/shares/link/${encodeURIComponent(shareToken)}/documents/${documentId}/explain`
@@ -277,7 +431,7 @@ export const api = {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ term, context }),
+      body: JSON.stringify({ term, context, language: language ?? null }),
     });
     return handleResponse<ExplainTermResult>(res);
   },

@@ -1,6 +1,8 @@
 import { FileText, Image as ImageIcon, Trash2 } from "lucide-react";
 import type { DocumentSummary } from "../../types/document";
 import { StatusBadge, formatDocType } from "../../components/StatusBadge";
+import { useI18n } from "../../i18n/LanguageContext";
+import { formatMessage } from "../../i18n/translations";
 
 interface DocumentListProps {
   documents: DocumentSummary[];
@@ -19,10 +21,15 @@ export function DocumentList({
   isLoading,
   isError,
 }: DocumentListProps) {
+  const { t } = useI18n();
+
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
-        Loading documents...
+      <div className="glass-panel flex h-full min-h-[240px] items-center justify-center rounded-[28px] p-6 text-sm text-[#4e5161]">
+        <div className="flex items-center gap-3">
+          <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#8a86ca]" />
+          {t.vault.loading}
+        </div>
       </div>
     );
   }
@@ -31,74 +38,86 @@ export function DocumentList({
     return (
       <div
         role="alert"
-        className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800"
+        className="glass-panel flex h-full min-h-[240px] items-center justify-center rounded-[28px] border-rose-200/80 bg-rose-50/85 p-5 text-sm text-rose-900"
       >
-        Could not load documents from the backend API.
+        {t.vault.loadError}
       </div>
     );
   }
 
   if (documents.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
-        <FileText className="mx-auto h-8 w-8 text-slate-300" />
-        <h3 className="mt-2 text-sm font-medium text-slate-900">No documents yet</h3>
-        <p className="mt-1 text-xs text-slate-500">
-          Upload a prescription, lab report, or discharge summary to extract structured evidence.
+      <div className="glass-panel flex h-full min-h-[240px] flex-col items-center justify-center rounded-[28px] p-7 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e7e6fa] to-[#fae8eb] text-[#5e6292]">
+          <FileText className="h-5 w-5" />
+        </div>
+        <h3 className="mt-3 text-sm font-semibold text-[#16171d]">{t.vault.emptyTitle}</h3>
+        <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#585b6c]">
+          {t.vault.emptyBody}
         </p>
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      <div className="border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Uploaded documents ({documents.length})
+    <div className="glass-panel flex h-full flex-col overflow-hidden rounded-[28px]">
+      <div className="flex items-center justify-between border-b border-white/60 bg-white/40 px-5 py-3.5">
+        <h2 className="text-sm font-semibold tracking-tight text-[#16171d]">
+          {formatMessage(t.vault.headerTitle, { count: documents.length })}
         </h2>
+        <span className="rounded-full bg-white/75 px-2.5 py-0.5 text-[11px] font-medium text-[#545768]">
+          {t.vault.privateVault}
+        </span>
       </div>
-      <ul className="divide-y divide-slate-100">
+
+      <ul className="max-h-[260px] flex-1 divide-y divide-white/55 overflow-y-auto p-2">
         {documents.map((doc) => {
           const isSelected = doc.id === selectedId;
           const isPdf = doc.mime_type === "application/pdf";
           return (
             <li
               key={doc.id}
-              className={`flex items-start justify-between gap-2 px-4 py-3 transition ${
-                isSelected ? "bg-health-50/70" : "hover:bg-slate-50"
+              className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 transition-all ${
+                isSelected
+                  ? "bg-gradient-to-r from-[#ecebff]/90 via-white/95 to-[#fceef1]/90 shadow-2xs ring-1 ring-[#8d88cb]/35"
+                  : "hover:bg-white/65"
               }`}
             >
               <button
                 type="button"
                 onClick={() => onSelect(doc.id)}
-                className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                className="flex min-w-0 flex-1 items-center gap-3 text-left"
               >
-                <div className="mt-0.5 shrink-0 text-slate-400">
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/70 shadow-2xs ${
+                    isPdf
+                      ? "bg-[#ebe8fc] text-[#4d5396]"
+                      : "bg-[#fcece7] text-[#a5544a]"
+                  }`}
+                >
                   {isPdf ? (
-                    <FileText className="h-5 w-5" />
+                    <FileText className="h-4 w-4" />
                   ) : (
-                    <ImageIcon className="h-5 w-5" />
+                    <ImageIcon className="h-4 w-4" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900">
+                  <p className="truncate text-sm font-semibold text-[#16171d]">
                     {doc.original_filename}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {formatDocType(doc.document_type)} · {doc.page_count}{" "}
-                    {doc.page_count === 1 ? "page" : "pages"}
+                  <p className="mt-0.5 text-xs text-[#595c6c]">
+                    {formatDocType(doc.document_type, t.status.docTypes)} · {doc.page_count}{" "}
+                    {doc.page_count === 1 ? t.vault.pageSingular : t.vault.pagePlural}
                   </p>
-                  <div className="mt-1.5">
-                    <StatusBadge status={doc.processing_status} />
-                  </div>
                 </div>
+                <StatusBadge status={doc.processing_status} />
               </button>
 
               <button
                 type="button"
-                aria-label={`Delete ${doc.original_filename}`}
+                aria-label={formatMessage(t.vault.deleteAria, { name: doc.original_filename })}
                 onClick={() => onDelete(doc.id)}
-                className="rounded-md p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                className="rounded-xl p-1.5 text-[#6b6e7f] transition hover:bg-rose-100/75 hover:text-rose-700"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

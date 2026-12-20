@@ -230,7 +230,7 @@ def explain_shared_document_term(
     page_text = "\n\n".join(p.extracted_text for p in doc.pages if p.extracted_text)
     full_context = f"{payload.context}\n\n{page_text}".strip() if payload.context else page_text
     try:
-        res = explain_medical_term(payload.term, full_context)
+        res = explain_medical_term(payload.term, full_context, language=payload.language)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return ExplainTermResponse(

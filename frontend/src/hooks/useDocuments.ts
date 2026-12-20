@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, getCurrentUserEmail, type OcrEngine } from "../lib/api";
+import { api, authApi, getAuthCacheKey, type OcrEngine } from "../lib/api";
 
 export function useHealth() {
   return useQuery({
@@ -10,18 +10,28 @@ export function useHealth() {
   });
 }
 
-export function useDocuments() {
-  const userEmail = getCurrentUserEmail();
+export function useCurrentProfile() {
+  const authKey = getAuthCacheKey();
   return useQuery({
-    queryKey: ["documents", userEmail],
+    queryKey: ["auth", "me", authKey],
+    queryFn: authApi.getMe,
+    staleTime: 15_000,
+    retry: false,
+  });
+}
+
+export function useDocuments() {
+  const authKey = getAuthCacheKey();
+  return useQuery({
+    queryKey: ["documents", authKey],
     queryFn: api.listDocuments,
   });
 }
 
 export function useDocument(documentId: string | undefined) {
-  const userEmail = getCurrentUserEmail();
+  const authKey = getAuthCacheKey();
   return useQuery({
-    queryKey: ["documents", userEmail, documentId],
+    queryKey: ["documents", authKey, documentId],
     queryFn: () => api.getDocument(documentId!),
     enabled: Boolean(documentId),
     refetchInterval: (query) => {
@@ -41,7 +51,7 @@ export function useUploadDocument(onProgress?: (percent: number) => void) {
       api.uploadDocument(file, ocrEngine, onProgress),
     onSuccess: (doc) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
-      queryClient.setQueryData(["documents", getCurrentUserEmail(), doc.id], doc);
+      queryClient.setQueryData(["documents", getAuthCacheKey(), doc.id], doc);
     },
   });
 }
@@ -52,16 +62,16 @@ export function useDeleteDocument() {
     mutationFn: (documentId: string) => api.deleteDocument(documentId),
     onSuccess: (_data, documentId) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
-      queryClient.removeQueries({ queryKey: ["documents", getCurrentUserEmail(), documentId] });
+      queryClient.removeQueries({ queryKey: ["documents", getAuthCacheKey(), documentId] });
       queryClient.invalidateQueries({ queryKey: ["shares"] });
     },
   });
 }
 
 export function useShareGrants() {
-  const userEmail = getCurrentUserEmail();
+  const authKey = getAuthCacheKey();
   return useQuery({
-    queryKey: ["shares", "mine", userEmail],
+    queryKey: ["shares", "mine", authKey],
     queryFn: api.listShareGrants,
   });
 }
@@ -87,17 +97,17 @@ export function useRevokeShareGrant() {
 }
 
 export function useSharedWithMe() {
-  const userEmail = getCurrentUserEmail();
+  const authKey = getAuthCacheKey();
   return useQuery({
-    queryKey: ["shares", "with-me", userEmail],
+    queryKey: ["shares", "with-me", authKey],
     queryFn: api.listSharedWithMe,
   });
 }
 
 export function useSharedLink(token: string | undefined) {
-  const userEmail = getCurrentUserEmail();
+  const authKey = getAuthCacheKey();
   return useQuery({
-    queryKey: ["shares", "link", userEmail, token],
+    queryKey: ["shares", "link", authKey, token],
     queryFn: () => api.getSharedLink(token!),
     enabled: Boolean(token),
     retry: false,

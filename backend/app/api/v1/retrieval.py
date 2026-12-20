@@ -59,7 +59,7 @@ def ask_records(
         db.add(conv)
         db.flush()
 
-    result = answer_question(db, patient, payload.question)
+    result = answer_question(db, patient, payload.question, language=payload.language)
 
     db.add(
         RetrievalMessage(

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Layers } from "lucide-react";
 import type { DocumentDetail, ExtractedFact } from "../../types/document";
 import { StatusBadge, formatDocType } from "../../components/StatusBadge";
 import { api } from "../../lib/api";
+import { useI18n } from "../../i18n/LanguageContext";
+import { formatMessage } from "../../i18n/translations";
 import { FactsPanel } from "./FactsPanel";
 import { PreviewPane } from "./PreviewPane";
 
@@ -16,6 +18,7 @@ export function DocumentDetailView({
   initialPage?: number;
   shareToken?: string;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [activePage, setActivePage] = useState(initialPage);
   const [activeFactId, setActiveFactId] = useState<string | null>(null);
@@ -46,20 +49,32 @@ export function DocumentDetailView({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="glass-panel rounded-[28px] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-semibold tracking-tight text-[#16171d]">
               {document.original_filename}
             </h2>
-            <p className="mt-0.5 text-sm text-slate-600">
-              Type: <span className="font-medium">{formatDocType(document.document_type)}</span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#545768]">
+              <span>
+                {t.workspace.typeLabel}{" "}
+                <span className="font-semibold text-[#16171d]">
+                  {formatDocType(document.document_type, t.status.docTypes)}
+                </span>
+              </span>
               {document.classification_confidence !== null && (
-                <span> ({Math.round(document.classification_confidence * 100)}% confidence)</span>
+                <span className="rounded-full bg-white/80 px-2 py-0.5 font-medium text-[#44475a]">
+                  {formatMessage(t.workspace.confidencePct, {
+                    pct: Math.round(document.classification_confidence * 100),
+                  })}
+                </span>
               )}
-              {" · "}
-              {document.page_count} {document.page_count === 1 ? "page" : "pages"}
-            </p>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 font-medium text-[#44475a]">
+                <Layers className="h-3 w-3 text-[#65689a]" />
+                {document.page_count}{" "}
+                {document.page_count === 1 ? t.vault.pageSingular : t.vault.pagePlural}
+              </span>
+            </div>
           </div>
           <StatusBadge status={document.processing_status} />
         </div>
@@ -67,36 +82,40 @@ export function DocumentDetailView({
         {document.processing_error && (
           <div
             role="status"
-            className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+            className="mt-3.5 flex items-start gap-2 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>{document.processing_error}</span>
           </div>
         )}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <PreviewPane
-          document={document}
-          activePage={activePage}
-          highlightQuote={highlightQuote}
-          highlightBox={highlightBox}
-          shareToken={shareToken}
-          onPageChange={(page) => {
-            setActivePage(page);
-            setHighlightQuote(null);
-            setHighlightBox(null);
-          }}
-        />
-        <FactsPanel
-          documentId={document.id}
-          shareToken={shareToken}
-          facts={document.facts}
-          activeFactId={activeFactId}
-          onSelectFact={handleSelectFact}
-          isSavingCorrection={correctionMutation.isPending}
-          onCorrectFact={(factId, value) => correctionMutation.mutate({ factId, value })}
-        />
+      <div className="grid items-start gap-5 xl:grid-cols-12">
+        <div className="xl:col-span-6">
+          <PreviewPane
+            document={document}
+            activePage={activePage}
+            highlightQuote={highlightQuote}
+            highlightBox={highlightBox}
+            shareToken={shareToken}
+            onPageChange={(page) => {
+              setActivePage(page);
+              setHighlightQuote(null);
+              setHighlightBox(null);
+            }}
+          />
+        </div>
+        <div className="xl:col-span-6">
+          <FactsPanel
+            documentId={document.id}
+            shareToken={shareToken}
+            facts={document.facts}
+            activeFactId={activeFactId}
+            onSelectFact={handleSelectFact}
+            isSavingCorrection={correctionMutation.isPending}
+            onCorrectFact={(factId, value) => correctionMutation.mutate({ factId, value })}
+          />
+        </div>
       </div>
     </div>
   );

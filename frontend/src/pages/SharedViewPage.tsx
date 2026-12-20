@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertCircle, ExternalLink, FileText, Lock } from "lucide-react";
+import { AlertCircle, ExternalLink, FileText, Lock, Share2 } from "lucide-react";
 import { DocumentDetailView } from "../features/documents/DocumentDetail";
 import { useSharedLink, useSharedWithMe } from "../hooks/useDocuments";
 import { getCurrentUserEmail } from "../lib/api";
+import { useI18n } from "../i18n/LanguageContext";
+import { formatMessage } from "../i18n/translations";
 
 export function SharedViewPage() {
+  const { t, locale } = useI18n();
   const { token } = useParams<{ token?: string }>();
   const sharedListQuery = useSharedWithMe();
   const linkQuery = useSharedLink(token);
@@ -19,8 +22,11 @@ export function SharedViewPage() {
   if (token) {
     if (linkQuery.isLoading) {
       return (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-          Verifying share link access...
+        <div className="glass-panel rounded-[28px] p-6 text-sm text-[#4e5161]">
+          <div className="flex items-center gap-3">
+            <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#8a86ca]" />
+            {t.sharedPage.verifying}
+          </div>
         </div>
       );
     }
@@ -29,19 +35,20 @@ export function SharedViewPage() {
       const message =
         linkQuery.error instanceof Error
           ? linkQuery.error.message
-          : "Access denied or link expired.";
+          : t.sharedPage.accessDeniedFallback;
       return (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800"
+          className="glass-panel rounded-[28px] border-rose-200/90 bg-rose-50/90 p-6 text-sm text-rose-900"
         >
           <div className="flex items-center gap-2 font-semibold">
-            <Lock className="h-4 w-4" />
-            <span>Access blocked</span>
+            <Lock className="h-4 w-4 text-rose-600" />
+            <span>{t.sharedPage.accessBlocked}</span>
           </div>
-          <p className="mt-1">{message}</p>
-          <p className="mt-2 text-xs text-rose-700">
-            Currently acting as <span className="font-medium">{getCurrentUserEmail()}</span>.
+          <p className="mt-1.5">{message}</p>
+          <p className="mt-2 text-xs text-rose-800">
+            {t.sharedPage.actingAs}{" "}
+            <span className="font-semibold">{getCurrentUserEmail()}</span>.
           </p>
         </div>
       );
@@ -52,23 +59,30 @@ export function SharedViewPage() {
       linkQuery.data.documents[0];
 
     return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-health-100 bg-health-50 px-5 py-3.5 text-xs text-health-900">
-          <div>
-            <p className="font-semibold">
-              Records shared with you by {linkQuery.data.owner_name}
-            </p>
-            <p className="mt-0.5 text-health-800">
-              Partial history · Authorized for {linkQuery.data.recipient_email} until{" "}
-              {new Date(linkQuery.data.expires_at).toLocaleString()}
-            </p>
+      <div className="space-y-5">
+        <div className="aura-hero-surface relative overflow-hidden rounded-[28px] border border-white/55 px-6 py-5 shadow-[0_18px_48px_-24px_rgba(40,32,76,0.28)]">
+          <div className="aura-grain pointer-events-none absolute inset-0 opacity-40" />
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 text-xs text-white">
+            <div>
+              <p className="text-sm font-semibold">
+                {formatMessage(t.sharedPage.sharedByHeader, {
+                  owner: linkQuery.data.owner_name,
+                })}
+              </p>
+              <p className="mt-0.5 text-white/90">
+                {formatMessage(t.sharedPage.partialNotice, {
+                  email: linkQuery.data.recipient_email,
+                  date: new Date(linkQuery.data.expires_at).toLocaleString(locale),
+                })}
+              </p>
+            </div>
+            <Link
+              to="/shared"
+              className="rounded-xl border border-white/55 bg-white px-3.5 py-2 font-semibold text-[#16171d] shadow-xs transition hover:bg-white/90"
+            >
+              {t.sharedPage.allSharedBtn}
+            </Link>
           </div>
-          <Link
-            to="/shared"
-            className="rounded-md border border-health-200 bg-white px-3 py-1.5 font-medium text-health-800 hover:bg-health-100/50"
-          >
-            All shared records
-          </Link>
         </div>
 
         {linkQuery.data.documents.length > 1 && (
@@ -78,10 +92,10 @@ export function SharedViewPage() {
                 key={doc.id}
                 type="button"
                 onClick={() => setSelectedDocId(doc.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                   activeDoc?.id === doc.id
-                    ? "border-health-600 bg-health-600 text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-[#16171d] bg-[#16171d] text-white shadow-xs"
+                    : "border-white/80 bg-white/75 text-[#2c2e3b] hover:bg-white"
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
@@ -97,35 +111,55 @@ export function SharedViewPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <h2 className="text-base font-semibold text-slate-900">Records shared with you</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Showing active, non-expired records shared with{" "}
-          <span className="font-medium text-slate-800">{getCurrentUserEmail()}</span>. This may
-          be a partial history.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <section className="aura-hero-surface relative overflow-hidden rounded-[30px] border border-white/55 px-6 py-7 shadow-[0_20px_56px_-26px_rgba(40,32,76,0.3)] sm:px-8">
+        <div className="aura-grain pointer-events-none absolute inset-0 opacity-40" />
+        <div
+          aria-hidden="true"
+          className="animate-aura-glow pointer-events-none absolute -right-10 -top-12 h-60 w-60 rounded-full bg-gradient-to-br from-[#fde08d]/70 via-[#fb7185]/45 to-[#9db4f2]/65 blur-3xl"
+        />
+        <div className="relative z-10 max-w-2xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+            {t.sharedPage.eyebrow}
+          </p>
+          <h2 className="mt-1.5 text-3xl font-medium tracking-[-0.04em] text-white sm:text-4xl">
+            {t.sharedPage.heading}
+          </h2>
+          <p className="mt-2 text-xs leading-relaxed text-white/90 sm:text-sm">
+            {t.sharedPage.listSubtitlePrefix}
+            <span className="font-semibold text-white">{getCurrentUserEmail()}</span>
+            {t.sharedPage.listSubtitleSuffix}
+          </p>
+        </div>
+      </section>
 
       {sharedListQuery.isLoading && (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-          Loading shared records...
+        <div className="glass-panel rounded-[28px] p-6 text-sm text-[#4e5161]">
+          <div className="flex items-center gap-3">
+            <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#8a86ca]" />
+            {t.sharedPage.loadingList}
+          </div>
         </div>
       )}
 
       {sharedListQuery.isError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+          className="glass-panel flex items-center gap-2 rounded-[28px] border-rose-200/80 bg-rose-50/85 p-5 text-sm text-rose-900"
         >
-          <AlertCircle className="h-4 w-4" />
-          <span>Could not load shared records.</span>
+          <AlertCircle className="h-4 w-4 text-rose-600" />
+          <span>{t.sharedPage.loadError}</span>
         </div>
       )}
 
       {!sharedListQuery.isLoading && (sharedListQuery.data?.length ?? 0) === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          No active records are shared with {getCurrentUserEmail()}.
+        <div className="glass-panel rounded-[28px] border-dashed border-white/80 p-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e7e6fa] to-[#fae8eb] text-[#555992]">
+            <Share2 className="h-5 w-5" />
+          </div>
+          <p className="mt-3 text-sm font-medium text-[#383a47]">
+            {formatMessage(t.sharedPage.emptyList, { email: getCurrentUserEmail() })}
+          </p>
         </div>
       )}
 
@@ -133,22 +167,27 @@ export function SharedViewPage() {
         {(sharedListQuery.data ?? []).map((item) => (
           <li
             key={item.grant_id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+            className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-5"
           >
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Shared by {item.owner_name} ({item.owner_email})
+              <p className="text-sm font-semibold text-[#16171d]">
+                {formatMessage(t.sharedPage.sharedByItem, {
+                  name: item.owner_name,
+                  email: item.owner_email,
+                })}
               </p>
-              <p className="mt-0.5 text-xs text-slate-600">
-                {item.document_names.join(", ")} · Expires{" "}
-                {new Date(item.expires_at).toLocaleString()}
+              <p className="mt-0.5 text-xs text-[#545768]">
+                {item.document_names.join(", ")} ·{" "}
+                {formatMessage(t.sharedPage.expiresLine, {
+                  date: new Date(item.expires_at).toLocaleString(locale),
+                })}
               </p>
             </div>
             <Link
               to={`/shared/${item.token}`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-health-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-health-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#16171d] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#272935]"
             >
-              Open shared records
+              {t.sharedPage.openSharedRecords}
               <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </li>

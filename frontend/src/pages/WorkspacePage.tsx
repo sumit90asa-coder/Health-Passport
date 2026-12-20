@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FileSearch } from "lucide-react";
-import { UploadDropzone } from "../components/UploadDropzone";
+import { AuraHero } from "../components/AuraHero";
+import { UploadDropzone, type UploadDropzoneHandle } from "../components/UploadDropzone";
 import { SharePanel } from "../features/shares/SharePanel";
-import type { OcrEngine } from "../lib/api";
+import { getAuthCacheKey, type OcrEngine } from "../lib/api";
 import { DocumentList } from "../features/documents/DocumentList";
 import { DocumentDetailView } from "../features/documents/DocumentDetail";
+import { useI18n } from "../i18n/LanguageContext";
 import {
+  useCurrentProfile,
   useDeleteDocument,
   useDocument,
   useDocuments,
@@ -14,6 +17,7 @@ import {
 } from "../hooks/useDocuments";
 
 export function WorkspacePage() {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const docParam = searchParams.get("doc") ?? undefined;
   const pageParam = Number(searchParams.get("page") ?? "1");
@@ -21,13 +25,26 @@ export function WorkspacePage() {
 
   const [selectedId, setSelectedId] = useState<string | undefined>(docParam);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const uploadRef = useRef<UploadDropzoneHandle>(null);
+  const authKey = getAuthCacheKey();
 
   useEffect(() => {
-    if (docParam) setSelectedId(docParam);
-  }, [docParam]);
+    if (docParam) {
+      setSelectedId(docParam);
+      const target = document.getElementById("document-workspace");
+      target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    } else {
+      setSelectedId(undefined);
+    }
+  }, [docParam, authKey]);
 
   const documentsQuery = useDocuments();
-  const detailQuery = useDocument(selectedId);
+  const documents = documentsQuery.data ?? [];
+  const profileQuery = useCurrentProfile();
+  const canFetchSelected =
+    Boolean(selectedId) &&
+    (selectedId === docParam || documents.some((d) => d.id === selectedId));
+  const detailQuery = useDocument(canFetchSelected ? selectedId : undefined);
   const uploadMutation = useUploadDocument((pct) => setUploadProgress(pct));
   const deleteMutation = useDeleteDocument();
 
@@ -55,21 +72,37 @@ export function WorkspacePage() {
     });
   };
 
+  const handleStartUpload = () => {
+    const el = document.getElementById("upload-dropzone");
+    el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    uploadRef.current?.openFilePicker();
+  };
+
   return (
-    <div className="space-y-6">
-      <UploadDropzone
-        onUpload={handleUpload}
-        isUploading={uploadMutation.isPending}
-        progress={uploadProgress}
-        serverError={uploadMutation.error instanceof Error ? uploadMutation.error.message : null}
+    <div className="space-y-5">
+      <AuraHero
+        documentCount={documents.length}
+        patientCode={profileQuery.data?.patient_code}
+        patientName={profileQuery.data?.name}
+        onStartUpload={handleStartUpload}
       />
 
-      <SharePanel documents={documentsQuery.data ?? []} />
+      <div className="grid items-stretch gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <UploadDropzone
+            ref={uploadRef}
+            onUpload={handleUpload}
+            isUploading={uploadMutation.isPending}
+            progress={uploadProgress}
+            serverError={
+              uploadMutation.error instanceof Error ? uploadMutation.error.message : null
+            }
+          />
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <aside className="lg:col-span-4">
+        <aside className="lg:col-span-6" aria-label="Uploaded documents vault">
           <DocumentList
-            documents={documentsQuery.data ?? []}
+            documents={documents}
             selectedId={selectedId}
             onSelect={setSelectedId}
             onDelete={handleDelete}
@@ -77,43 +110,50 @@ export function WorkspacePage() {
             isError={documentsQuery.isError}
           />
         </aside>
-
-        <section className="lg:col-span-8" aria-label="Document details">
-          {!selectedId && (
-            <div className="flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-              <FileSearch className="h-9 w-9 text-slate-300" />
-              <h2 className="mt-3 text-base font-medium text-slate-900">
-                Select a document to inspect evidence
-              </h2>
-              <p className="mt-1 max-w-sm text-sm text-slate-500">
-                Every extracted fact links back to its supporting quotation and exact source page.
-              </p>
-            </div>
-          )}
-
-          {selectedId && detailQuery.isLoading && (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-              Loading document details...
-            </div>
-          )}
-
-          {selectedId && detailQuery.isError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800"
-            >
-              Could not load the selected document.
-            </div>
-          )}
-
-          {selectedId && detailQuery.data && (
-            <DocumentDetailView
-              document={detailQuery.data}
-              initialPage={selectedId === docParam ? initialPage : 1}
-            />
-          )}
-        </section>
       </div>
+
+      <SharePanel documents={documents} />
+
+      <section id="document-workspace" aria-label={t.workspace.detailsAria}>
+        {!selectedId && (
+          <div className="glass-panel flex min-h-[200px] flex-col items-center justify-center rounded-[28px] border-dashed border-white/75 p-8 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e7e6fa] via-[#f6e8ee] to-[#fbeee0] text-[#555992] shadow-xs">
+              <FileSearch className="h-5 w-5" />
+            </div>
+            <h2 className="mt-3.5 text-base font-semibold tracking-tight text-[#16171d]">
+              {t.workspace.selectTitle}
+            </h2>
+            <p className="mt-1 max-w-md text-sm leading-relaxed text-[#57596a]">
+              {t.workspace.selectSubtitle}
+            </p>
+          </div>
+        )}
+
+        {selectedId && detailQuery.isLoading && (
+          <div className="glass-panel rounded-[28px] p-6 text-sm text-[#4e5161]">
+            <div className="flex items-center gap-3">
+              <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#8a86ca]" />
+              {t.workspace.loadingDetail}
+            </div>
+          </div>
+        )}
+
+        {selectedId && detailQuery.isError && (
+          <div
+            role="alert"
+            className="glass-panel rounded-[28px] border-rose-200/80 bg-rose-50/85 p-6 text-sm text-rose-900"
+          >
+            {t.workspace.errorDetail}
+          </div>
+        )}
+
+        {selectedId && detailQuery.data && (
+          <DocumentDetailView
+            document={detailQuery.data}
+            initialPage={selectedId === docParam ? initialPage : 1}
+          />
+        )}
+      </section>
     </div>
   );
 }

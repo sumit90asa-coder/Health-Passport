@@ -1,6 +1,7 @@
 import logging
 import re
 from dataclasses import dataclass
+from typing import Literal
 
 import httpx
 
@@ -19,10 +20,15 @@ _HINGLISH_RE = re.compile(
     r"mujhe|mera|meri|uska|uski|karna|karo|batao|bataye|ya|nahi|nhi|aur|ke|ki|ka|ko|se|mein|par)\b",
     re.IGNORECASE,
 )
+_MARATHI_WORDS_RE = re.compile(
+    r"(?:आहे|आहेत|काय|कसे|कसा|कशी|म्हणजे|औषध|औषधे|गोळी|गोळ्या|ताप|सकाळी|दुपारी|संध्याकाळी|रात्री|"
+    r"जेवणापूर्वी|जेवणानंतर|माझ्या|तुमच्या|\b(?:aahe|kay|kasa|kashi|mhanje|aushadh|sakaali|dupari|sandhyakali|ratri)\b)",
+    re.IGNORECASE,
+)
 
 _SYSTEM_PROMPT = """You explain medical terms from patient records in plain, easy-to-understand language.
 Rules:
-1. Reply in the SAME language and script the user typed in (for example: if they write in Hinglish / Romanized Hindi, reply in Hinglish; if in Hindi Devanagari, reply in Hindi Devanagari; if in English, reply in simple English).
+1. Reply in the requested language/script (English, Hindi Devanagari, Marathi Devanagari, or Hinglish/Romanized Marathi if the user typed in Roman script).
 2. Explain ONLY what the requested term, abbreviation, or measurement means in 1-2 short, clear sentences.
 3. Preserve all numbers, units, negation (no, none, negative), and uncertainty qualifiers (possible, suspected, probable, if ... continues).
 4. If OCR split a table row across lines (e.g. 'After 5 5' on one line and 'mg tablet food tablets' on the next) or separated numbers from column headers (e.g. 'Medicine Dose How often When Days Qty'), align the numbers with their column headers and units from the full document text rather than guessing.
@@ -39,8 +45,37 @@ class TermExplanation:
     uncertainty_noted: bool
 
 
-def explain_medical_term(term: str, context: str = "") -> TermExplanation:
-    """Explain a medical term in plain English using the configured Groq LLM."""
+def resolve_explanation_script_rule(
+    clean_term: str, language: Literal["en", "hi", "mr"] | None = None
+) -> str:
+    """Choose response language rule prioritizing explicit query script/keywords, then UI language."""
+    has_devanagari = bool(re.search(r"[\u0900-\u097F]", clean_term))
+    has_marathi = bool(_MARATHI_WORDS_RE.search(clean_term))
+    has_hinglish = bool(_HINGLISH_RE.search(clean_term))
+
+    if has_devanagari:
+        if has_marathi or language == "mr":
+            return "Reply ONLY in Marathi (Devanagari script)."
+        return "Reply ONLY in Hindi (Devanagari script)."
+    if has_marathi:
+        return "Reply ONLY in Marathi."
+    if has_hinglish:
+        return (
+            "Reply ONLY in Hinglish (Hindi written in Roman/Latin letters, e.g. "
+            "'Homeopathy ek alternative medicine system hai...'). "
+            "NEVER reply in pure English and NEVER use Devanagari script."
+        )
+    if language == "hi":
+        return "Reply ONLY in simple, patient-friendly Hindi (Devanagari script)."
+    if language == "mr":
+        return "Reply ONLY in simple, patient-friendly Marathi (Devanagari script)."
+    return "Reply ONLY in simple English."
+
+
+def explain_medical_term(
+    term: str, context: str = "", language: Literal["en", "hi", "mr"] | None = None
+) -> TermExplanation:
+    """Explain a medical term in plain language (English, Hindi, or Marathi) using Groq LLM."""
     settings = get_settings()
     if not settings.llm_api_key:
         raise RuntimeError("LLM_API_KEY is not configured.")
@@ -49,18 +84,7 @@ def explain_medical_term(term: str, context: str = "") -> TermExplanation:
     clean_term = term.strip()
     clean_context = context.strip()
 
-    has_devanagari = bool(re.search(r"[\u0900-\u097F]", clean_term))
-    has_hinglish = bool(_HINGLISH_RE.search(clean_term))
-    if has_devanagari:
-        script_rule = "Reply ONLY in Hindi (Devanagari script)."
-    elif has_hinglish:
-        script_rule = (
-            "Reply ONLY in Hinglish (Hindi written in Roman/Latin letters, e.g. "
-            "'Homeopathy ek alternative medicine system hai...'). "
-            "NEVER reply in pure English and NEVER use Devanagari script."
-        )
-    else:
-        script_rule = "Reply ONLY in simple English."
+    script_rule = resolve_explanation_script_rule(clean_term, language=language)
     user_msg = f"User query: {clean_term}\nLanguage/script requirement: {script_rule}"
     if clean_context and clean_context.lower() != clean_term.lower():
         user_msg += (

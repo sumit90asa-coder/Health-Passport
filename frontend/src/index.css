@@ -1,13 +1,113 @@
 @import "tailwindcss";
 
 @theme {
-  --color-health-50: #f0f9f4;
-  --color-health-100: #d9f0e3;
-  --color-health-600: #1b6f4d;
-  --color-health-700: #15583d;
-  --color-health-800: #114530;
+  --color-health-50: #eff3ff;
+  --color-health-100: #dfe4fb;
+  --color-health-600: #1b1d26;
+  --color-health-700: #12131a;
+  --color-health-800: #0b0c10;
+
+  --color-aura-lavender: #c2bce2;
+  --color-aura-periwinkle: #9db4f2;
+  --color-aura-rose: #e3b4bf;
+  --color-aura-peach: #fbb088;
+  --color-aura-amber: #fde08d;
 }
 
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #dcd6ee;
+    color: #16171d;
+    min-height: 100vh;
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* Atmospheric pastel aura mesh canvas across the whole site */
+.aura-page-canvas {
+  background:
+    radial-gradient(65% 55% at 12% 8%, rgba(181, 173, 224, 0.92) 0%, rgba(181, 173, 224, 0) 70%),
+    radial-gradient(60% 50% at 88% 12%, rgba(196, 198, 236, 0.85) 0%, rgba(196, 198, 236, 0) 68%),
+    radial-gradient(58% 58% at 78% 62%, rgba(232, 182, 198, 0.78) 0%, rgba(232, 182, 198, 0) 72%),
+    radial-gradient(55% 55% at 24% 82%, rgba(246, 202, 182, 0.65) 0%, rgba(246, 202, 182, 0) 70%),
+    linear-gradient(155deg, #c6c0e1 0%, #dcd0e6 42%, #ebd3dc 78%, #e4d8eb 100%);
+}
+
+/* Hero atmospheric canvas matching the reference palette */
+.aura-hero-surface {
+  background:
+    radial-gradient(75% 75% at 16% 18%, rgba(164, 158, 209, 0.95) 0%, rgba(164, 158, 209, 0) 72%),
+    radial-gradient(70% 70% at 85% 15%, rgba(173, 183, 228, 0.85) 0%, rgba(173, 183, 228, 0) 70%),
+    radial-gradient(68% 68% at 72% 88%, rgba(232, 170, 186, 0.92) 0%, rgba(232, 170, 186, 0) 70%),
+    radial-gradient(65% 65% at 20% 85%, rgba(226, 176, 180, 0.88) 0%, rgba(226, 176, 180, 0) 68%),
+    linear-gradient(145deg, #aba5d4 0%, #c8b8d6 48%, #deafb9 100%);
+}
+
+/* Subtle photographic grain overlay using inline SVG turbulence data URI */
+.aura-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Frosted glass panels */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 20px 50px -22px rgba(42, 34, 78, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.glass-panel-soft {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 12px 32px -18px rgba(42, 34, 78, 0.12);
+}
+
+.glass-pill-nav {
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+@keyframes aura-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes aura-glow-shift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4px, -4px, 0) scale(1.05);
+  }
+}
+
+.animate-aura-breathe {
+  animation: aura-breathe 8s ease-in-out infinite;
+}
+
+.animate-aura-glow {
+  animation: aura-glow-shift 6s ease-in-out infinite;
 }
