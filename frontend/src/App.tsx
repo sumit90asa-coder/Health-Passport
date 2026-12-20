@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppLayout } from "./layouts/AppLayout";
 import { SharedViewPage } from "./pages/SharedViewPage";
 import { WorkspacePage } from "./pages/WorkspacePage";
+import { TimelinePage } from "./pages/TimelinePage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,6 +20,7 @@ export default function App() {
         <AppLayout>
           <Routes>
             <Route path="/" element={<WorkspacePage />} />
+            <Route path="/timeline" element={<TimelinePage />} />
             <Route path="/shared" element={<SharedViewPage />} />
             <Route path="/shared/:token" element={<SharedViewPage />} />
           </Routes>

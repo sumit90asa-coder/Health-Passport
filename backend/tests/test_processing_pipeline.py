@@ -63,12 +63,14 @@ def test_scanned_pdf_triggers_ocr_fallback():
 def test_rotated_scan_image_preprocessing_and_ocr():
     rotated_png = make_png_image(["LABORATORY REPORT", "Haemoglobin 13.4 g/dL"], rotate_deg=7.5)
     processed = preprocess_image_for_ocr(rotated_png)
-    assert processed.ndim == 2
+    assert processed.ndim == 3
+    assert processed.shape[2] == 3
     assert processed.size > 0
 
     stub = StubOCRProvider("LABORATORY REPORT\nHaemoglobin 13.4 g/dL")
     pages = extract_page_from_image(rotated_png, ocr_provider=stub)
-    assert stub.calls == 1
+    # Multi-pass OCR evaluates both enhanced_bgr and clahe_bgr variants.
+    assert stub.calls == 2
     assert pages[0].page_number == 1
     assert pages[0].extraction_method == "stub_ocr"
 

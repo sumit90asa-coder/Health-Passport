@@ -1,5 +1,5 @@
 import { ReactNode, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck, UserCheck } from "lucide-react";
 import { useHealth } from "../hooks/useDocuments";
@@ -7,7 +7,6 @@ import { getCurrentUserEmail, setCurrentUserEmail } from "../lib/api";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { data: health, isError } = useHealth();
-  const location = useLocation();
   const queryClient = useQueryClient();
   const [userEmail, setUserEmail] = useState(getCurrentUserEmail);
 
@@ -17,47 +16,46 @@ export function AppLayout({ children }: { children: ReactNode }) {
     queryClient.invalidateQueries();
   };
 
+  const navClass = ({ isActive }: { isActive: boolean }) =>
+    `rounded-md px-3 py-1.5 text-sm font-medium transition ${
+      isActive
+        ? "bg-health-50 text-health-700"
+        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+    }`;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-health-600 text-white">
-              <ShieldCheck className="h-5 w-5" />
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-health-600 text-white">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-base font-semibold tracking-tight text-slate-900">
+                  Health Passport
+                </h1>
+                <p className="text-xs text-slate-500">
+                  Evidence-driven medical document workspace
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-900">
-                Health Passport
-              </h1>
-              <p className="text-xs text-slate-500">
-                Evidence-driven medical document workspace
-              </p>
-            </div>
+
+            <nav aria-label="Main navigation" className="flex items-center gap-1">
+              <NavLink to="/" end className={navClass}>
+                Documents
+              </NavLink>
+              <NavLink to="/timeline" className={navClass}>
+                Timeline
+              </NavLink>
+              <NavLink to="/shared" className={navClass}>
+                Shared with me
+              </NavLink>
+            </nav>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <nav className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-              <Link
-                to="/"
-                className={`rounded-md px-2.5 py-1 font-medium transition ${
-                  location.pathname === "/"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                My Records
-              </Link>
-              <Link
-                to="/shared"
-                className={`rounded-md px-2.5 py-1 font-medium transition ${
-                  location.pathname.startsWith("/shared")
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Shared with me
-              </Link>
-            </nav>
 
             <div className="flex items-center gap-1.5">
               <UserCheck className="h-3.5 w-3.5 text-slate-500" />

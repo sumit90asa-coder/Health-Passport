@@ -1,10 +1,16 @@
+from datetime import datetime, timezone
+from io import BytesIO
 import logging
 import uuid
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+import cv2
+import fitz  # PyMuPDF
+import numpy as np
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse, Response
+from PIL import Image, ImageOps
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_patient
@@ -20,7 +26,9 @@ from app.schemas.document import (
     DocumentResponse,
     DocumentStatusResponse,
     ExtractedFactResponse,
+    FactCorrectionRequest,
 )
+from app.services.document_processing.handwriting import crop_region
 from app.services.document_processing.pipeline import process_document
 from app.services.document_processing.validator import (
     DocumentValidationError,
@@ -50,6 +58,13 @@ def _serialize_fact(fact: ExtractedFact) -> ExtractedFactResponse:
         confidence=fact.confidence,
         verification_status=fact.verification_status,
         review_status=fact.review_status,
+        bounding_box=fact.bounding_box,
+        extraction_engine=fact.extraction_engine or "embedded_pdf",
+        corrected_value=fact.corrected_value,
+        corrected_by=fact.corrected_by,
+        corrected_at=fact.corrected_at,
+        correction_history=list(fact.correction_history or []),
+        candidate_readings=list(fact.candidate_readings or []),
         created_at=fact.created_at,
     )
 
@@ -160,6 +175,108 @@ def get_document_facts(
     if facts is None:
         raise HTTPException(status_code=404, detail="Document not found.")
     return [_serialize_fact(f) for f in facts]
+
+
+@router.patch("/{document_id}/facts/{fact_id}/review", response_model=ExtractedFactResponse)
+def correct_extracted_fact(
+    document_id: uuid.UUID,
+    fact_id: uuid.UUID,
+    payload: FactCorrectionRequest,
+    db: Session = Depends(get_db),
+    patient: Patient = Depends(get_current_patient),
+) -> ExtractedFactResponse:
+    """Explicit manual correction preserving original extraction and full correction history."""
+    cleaned = payload.corrected_value.strip()
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="Corrected value cannot be empty.")
+
+    fact = (
+        db.query(ExtractedFact)
+        .filter(
+            ExtractedFact.id == fact_id,
+            ExtractedFact.document_id == document_id,
+            ExtractedFact.patient_id == patient.id,
+        )
+        .first()
+    )
+    if fact is None:
+        raise HTTPException(status_code=404, detail="Extracted fact not found.")
+
+    now = datetime.now(timezone.utc)
+    previous = fact.corrected_value if fact.corrected_value is not None else fact.extracted_value
+    history = list(fact.correction_history or [])
+    history.append(
+        {
+            "previous_value": previous,
+            "corrected_value": cleaned,
+            "corrected_by": patient.email,
+            "corrected_at": now.isoformat(),
+            "note": payload.note,
+        }
+    )
+    fact.corrected_value = cleaned
+    fact.corrected_by = patient.email
+    fact.corrected_at = now
+    fact.correction_history = history
+    fact.review_status = "verified"
+    db.commit()
+    db.refresh(fact)
+    return _serialize_fact(fact)
+
+
+@router.get("/{document_id}/crop")
+def preview_document_crop(
+    document_id: uuid.UUID,
+    page: int = Query(default=1, ge=1),
+    x1: float = Query(..., ge=0.0, le=1.0),
+    y1: float = Query(..., ge=0.0, le=1.0),
+    x2: float = Query(..., ge=0.0, le=1.0),
+    y2: float = Query(..., ge=0.0, le=1.0),
+    db: Session = Depends(get_db),
+    patient: Patient = Depends(get_current_patient),
+    storage: PrivateStorage = Depends(get_storage),
+) -> Response:
+    """Render an original-resolution region crop for human review without modifying the source file."""
+    doc = DocumentRepository(db).get_for_patient(document_id, patient.id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    try:
+        path = storage.resolve_path(doc.storage_key)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Document file unavailable.") from exc
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Document file unavailable.")
+
+    data = path.read_bytes()
+    if doc.mime_type == "application/pdf":
+        pdf = fitz.open(stream=data, filetype="pdf")
+        try:
+            if page > pdf.page_count:
+                raise HTTPException(status_code=404, detail="Requested page not found.")
+            pix = pdf[page - 1].get_pixmap(dpi=200)
+            png_bytes = pix.tobytes("png")
+        finally:
+            pdf.close()
+        with Image.open(BytesIO(png_bytes)) as img:
+            bgr = cv2.cvtColor(np.array(img.convert("RGB")), cv2.COLOR_RGB2BGR)
+    else:
+        with Image.open(BytesIO(data)) as img:
+            oriented = ImageOps.exif_transpose(img).convert("RGB")
+            bgr = cv2.cvtColor(np.array(oriented), cv2.COLOR_RGB2BGR)
+
+    try:
+        crop_bgr, _ = crop_region(bgr, [x1, y1, x2, y2], page_number=page, upscale=2.0)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    ok, buf = cv2.imencode(".png", crop_bgr)
+    if not ok:
+        raise HTTPException(status_code=500, detail="Could not encode crop preview.")
+    return Response(
+        content=buf.tobytes(),
+        media_type="image/png",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/{document_id}/preview")

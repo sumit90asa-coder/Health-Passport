@@ -57,7 +57,19 @@ class ExtractedFactResponse(BaseModel):
     confidence: float
     verification_status: str
     review_status: str
+    bounding_box: list[float] | None = None
+    extraction_engine: str = "embedded_pdf"
+    corrected_value: str | None = None
+    corrected_by: str | None = None
+    corrected_at: datetime | None = None
+    correction_history: list[dict] = []
+    candidate_readings: list[dict] = []
     created_at: datetime
+
+
+class FactCorrectionRequest(BaseModel):
+    corrected_value: str
+    note: str | None = None
 
 
 class DocumentDetailResponse(DocumentResponse):

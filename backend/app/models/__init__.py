@@ -3,6 +3,7 @@ from app.models.document_page import DocumentPage
 from app.models.extracted_fact import ExtractedFact
 from app.models.patient import Patient
 from app.models.share_grant import ShareGrant, ShareGrantDocument
+from app.models.timeline_event import TimelineEvent
 
 __all__ = [
     "Patient",
@@ -11,4 +12,5 @@ __all__ = [
     "ExtractedFact",
     "ShareGrant",
     "ShareGrantDocument",
+    "TimelineEvent",
 ]

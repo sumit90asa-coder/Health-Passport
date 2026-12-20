@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FileSearch } from "lucide-react";
 import { UploadDropzone } from "../components/UploadDropzone";
 import { SharePanel } from "../features/shares/SharePanel";
@@ -13,8 +14,17 @@ import {
 } from "../hooks/useDocuments";
 
 export function WorkspacePage() {
-  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  const [searchParams] = useSearchParams();
+  const docParam = searchParams.get("doc") ?? undefined;
+  const pageParam = Number(searchParams.get("page") ?? "1");
+  const initialPage = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+
+  const [selectedId, setSelectedId] = useState<string | undefined>(docParam);
   const [uploadProgress, setUploadProgress] = useState(0);
+
+  useEffect(() => {
+    if (docParam) setSelectedId(docParam);
+  }, [docParam]);
 
   const documentsQuery = useDocuments();
   const detailQuery = useDocument(selectedId);
@@ -97,7 +107,10 @@ export function WorkspacePage() {
           )}
 
           {selectedId && detailQuery.data && (
-            <DocumentDetailView document={detailQuery.data} />
+            <DocumentDetailView
+              document={detailQuery.data}
+              initialPage={selectedId === docParam ? initialPage : 1}
+            />
           )}
         </section>
       </div>

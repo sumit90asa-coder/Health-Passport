@@ -6,6 +6,7 @@ any non-local or multi-user deployment.
 """
 
 from fastapi import Depends, Header, Query
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -27,6 +28,10 @@ def get_current_patient(
     if patient is None:
         patient = Patient(name=name, email=email)
         db.add(patient)
-        db.commit()
-        db.refresh(patient)
+        try:
+            db.commit()
+            db.refresh(patient)
+        except IntegrityError:
+            db.rollback()
+            patient = db.query(Patient).filter(Patient.email == email).one()
     return patient

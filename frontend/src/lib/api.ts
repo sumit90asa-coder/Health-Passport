@@ -119,6 +119,15 @@ export function getSharedPreviewUrl(
   return pageNumber ? `${base}#page=${pageNumber}` : base;
 }
 
+export function getCropUrl(
+  documentId: string,
+  pageNumber: number,
+  bbox: number[]
+): string {
+  const [x1, y1, x2, y2] = bbox;
+  return `${API_BASE}/documents/${documentId}/crop?page=${pageNumber}&x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`;
+}
+
 export const api = {
   async health(): Promise<HealthStatus> {
     const res = await fetch(`${API_BASE}/health`);
@@ -232,5 +241,19 @@ export const api = {
       headers: authHeaders(),
     });
     return handleResponse<SharedLinkDetail>(res);
+  },
+
+  async correctFact(
+    documentId: string,
+    factId: string,
+    correctedValue: string,
+    note?: string
+  ) {
+    const res = await fetch(`${API_BASE}/documents/${documentId}/facts/${factId}/review`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ corrected_value: correctedValue, note }),
+    });
+    return handleResponse(res);
   },
 };

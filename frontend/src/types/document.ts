@@ -37,6 +37,23 @@ export interface DocumentPage {
   processing_status: string;
 }
 
+export interface FactCorrectionEntry {
+  previous_value: string | null;
+  corrected_value: string;
+  corrected_by: string;
+  corrected_at: string;
+  note?: string | null;
+}
+
+export interface CandidateReading {
+  provider: string;
+  text: string;
+  confidence: number;
+  available: boolean;
+  error?: string | null;
+  elapsed_ms?: number;
+}
+
 export interface ExtractedFact {
   id: string;
   document_id: string;
@@ -50,6 +67,13 @@ export interface ExtractedFact {
   confidence: number;
   verification_status: string;
   review_status: string;
+  bounding_box?: number[] | null;
+  extraction_engine?: string;
+  corrected_value?: string | null;
+  corrected_by?: string | null;
+  corrected_at?: string | null;
+  correction_history?: FactCorrectionEntry[];
+  candidate_readings?: CandidateReading[];
   created_at: string;
 }
 
