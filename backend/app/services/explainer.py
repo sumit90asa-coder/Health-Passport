@@ -45,8 +45,11 @@ class TermExplanation:
     uncertainty_noted: bool
 
 
+SupportedLang = Literal["en", "hi", "mr", "sd", "kn"]
+
+
 def resolve_explanation_script_rule(
-    clean_term: str, language: Literal["en", "hi", "mr"] | None = None
+    clean_term: str, language: SupportedLang | None = None
 ) -> str:
     """Choose response language rule prioritizing explicit query script/keywords, then UI language."""
     has_devanagari = bool(re.search(r"[\u0900-\u097F]", clean_term))
@@ -69,13 +72,17 @@ def resolve_explanation_script_rule(
         return "Reply ONLY in simple, patient-friendly Hindi (Devanagari script)."
     if language == "mr":
         return "Reply ONLY in simple, patient-friendly Marathi (Devanagari script)."
+    if language == "sd":
+        return "Reply ONLY in simple, patient-friendly Sindhi (Perso-Arabic script سنڌي). Keep drug names, test names, numbers, and units in exact English spelling."
+    if language == "kn":
+        return "Reply ONLY in simple, patient-friendly Kannada (ಕನ್ನಡ script). Keep drug names, test names, numbers, and units in exact English spelling."
     return "Reply ONLY in simple English."
 
 
 def explain_medical_term(
-    term: str, context: str = "", language: Literal["en", "hi", "mr"] | None = None
+    term: str, context: str = "", language: SupportedLang | None = None
 ) -> TermExplanation:
-    """Explain a medical term in plain language (English, Hindi, or Marathi) using Groq LLM."""
+    """Explain a medical term in plain language (en, hi, mr, sd, kn) using Groq LLM."""
     settings = get_settings()
     if not settings.llm_api_key:
         raise RuntimeError("LLM_API_KEY is not configured.")

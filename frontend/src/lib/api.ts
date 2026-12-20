@@ -423,7 +423,7 @@ export const api = {
     term: string,
     context: string = "",
     shareToken?: string,
-    language?: "en" | "hi" | "mr"
+    language?: "en" | "hi" | "mr" | "sd" | "kn"
   ): Promise<ExplainTermResult> {
     const url = shareToken
       ? `${API_BASE}/shares/link/${encodeURIComponent(shareToken)}/documents/${documentId}/explain`

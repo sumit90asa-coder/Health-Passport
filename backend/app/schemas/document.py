@@ -76,7 +76,7 @@ class FactCorrectionRequest(BaseModel):
 class ExplainTermRequest(BaseModel):
     term: str
     context: str = ""
-    language: Literal["en", "hi", "mr"] | None = None
+    language: Literal["en", "hi", "mr", "sd", "kn"] | None = None
 
 
 class ExplainTermResponse(BaseModel):

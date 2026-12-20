@@ -216,11 +216,16 @@ class GoogleVisionProvider:
                 elapsed_ms=int((time.perf_counter() - t0) * 1000),
             )
         except Exception as exc:
-            detail = (
-                f"HTTP {exc.response.status_code}"
-                if isinstance(exc, httpx.HTTPStatusError)
-                else type(exc).__name__
-            )
+            if isinstance(exc, httpx.HTTPStatusError):
+                reason = ""
+                try:
+                    err = exc.response.json().get("error", {})
+                    reason = (err.get("message") or err.get("status") or "").strip()
+                except Exception:
+                    reason = ""
+                detail = f"HTTP {exc.response.status_code}" + (f" ({reason[:120]})" if reason else "")
+            else:
+                detail = type(exc).__name__
             return HandwritingCandidate(
                 provider=self.name,
                 text="",
@@ -405,11 +410,16 @@ class GeminiVisionProvider:
                 elapsed_ms=int((time.perf_counter() - t0) * 1000),
             )
         except Exception as exc:
-            detail = (
-                f"HTTP {exc.response.status_code}"
-                if isinstance(exc, httpx.HTTPStatusError)
-                else type(exc).__name__
-            )
+            if isinstance(exc, httpx.HTTPStatusError):
+                reason = ""
+                try:
+                    err = exc.response.json().get("error", {})
+                    reason = (err.get("message") or err.get("status") or "").strip()
+                except Exception:
+                    reason = ""
+                detail = f"HTTP {exc.response.status_code}" + (f" ({reason[:120]})" if reason else "")
+            else:
+                detail = type(exc).__name__
             return HandwritingCandidate(
                 provider=self.name,
                 text="",

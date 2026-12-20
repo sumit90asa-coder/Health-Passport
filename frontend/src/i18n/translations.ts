@@ -1,4 +1,3 @@
-import type { AppLanguage } from "./types";
 
 const en = {
   nav: {
@@ -1288,10 +1287,16 @@ const mr: Messages = {
   },
 };
 
+import type { AppLanguage } from "./types";
+import { sd } from "./sd";
+import { kn } from "./kn";
+
 export const MESSAGES: Record<AppLanguage, Messages> = {
   en,
   hi,
   mr,
+  sd,
+  kn,
 };
 
 export function formatMessage(

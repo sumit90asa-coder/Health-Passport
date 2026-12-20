@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider } from "../src/i18n/LanguageContext";
+import { LANGUAGE_OPTIONS } from "../src/i18n/types";
 import { MESSAGES } from "../src/i18n/translations";
 import { AppLayout } from "../src/layouts/AppLayout";
 import { MedicationScheduleBadges } from "../src/components/MedicationScheduleBadges";
@@ -20,17 +21,23 @@ describe("Multi-language support (English, Hindi, Marathi)", () => {
   afterEach(() => {
     localStorage.clear();
     document.documentElement.lang = "en";
+    document.documentElement.dir = "ltr";
   });
 
-  it("provides complete non-empty translation dictionaries for en, hi, and mr", () => {
+  it("provides exactly 5 languages (en, hi, mr, sd, kn) with complete dictionaries", () => {
+    expect(LANGUAGE_OPTIONS.map((o) => o.code)).toEqual(["en", "hi", "mr", "sd", "kn"]);
     const topKeys = Object.keys(MESSAGES.en);
     expect(Object.keys(MESSAGES.hi)).toEqual(topKeys);
     expect(Object.keys(MESSAGES.mr)).toEqual(topKeys);
+    expect(Object.keys(MESSAGES.sd)).toEqual(topKeys);
+    expect(Object.keys(MESSAGES.kn)).toEqual(topKeys);
     expect(MESSAGES.hi.nav.documents).toBe("दस्तावेज़");
     expect(MESSAGES.mr.nav.documents).toBe("कागदपत्रे");
+    expect(MESSAGES.sd.nav.documents).toBe("دستاويز");
+    expect(MESSAGES.kn.nav.documents).toBe("ದಾಖಲೆಗಳು");
   });
 
-  it("switches UI, schedules, and structured sections cleanly between English, Hindi, and Marathi", async () => {
+  it("switches UI, schedules, RTL dir, and structured sections cleanly across all 5 languages", async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -79,5 +86,23 @@ describe("Multi-language support (English, Hindi, Marathi)", () => {
     expect(screen.getByText("रात्री")).toBeInTheDocument();
     expect(screen.getByText("जेवणानंतर")).toBeInTheDocument();
     expect(screen.getByText("औषधे आणि मात्रा (1)")).toBeInTheDocument();
+
+    // Switch to Sindhi (keep LTR layout so UI does not mirror/overlap)
+    await user.selectOptions(screen.getByLabelText("भाषा निवडा"), "sd");
+    expect(document.documentElement.lang).toBe("sd");
+    expect(document.documentElement.dir).toBe("ltr");
+    expect(localStorage.getItem("hp_language")).toBe("sd");
+    expect(screen.getByRole("link", { name: "دستاويز" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "ٽائيم لائن" })).toBeInTheDocument();
+    expect(screen.getByText("صبح")).toBeInTheDocument();
+
+    // Switch to Kannada (LTR)
+    await user.selectOptions(screen.getByLabelText("انٽرفيس ٻولي"), "kn");
+    expect(document.documentElement.lang).toBe("kn");
+    expect(document.documentElement.dir).toBe("ltr");
+    expect(localStorage.getItem("hp_language")).toBe("kn");
+    expect(screen.getByRole("link", { name: "ದಾಖಲೆಗಳು" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "ಕಾಲಾನುಕ್ರಮ" })).toBeInTheDocument();
+    expect(screen.getByText("ಬೆಳಗ್ಗೆ")).toBeInTheDocument();
   });
 });

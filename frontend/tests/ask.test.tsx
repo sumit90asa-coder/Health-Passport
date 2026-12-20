@@ -6,16 +6,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AskPage } from "../src/pages/AskPage";
 import { AuraHero } from "../src/components/AuraHero";
 import { PassportModal } from "../src/components/PassportModal";
-import { retrievalApi } from "../src/lib/retrievalApi";
+import { assistantApi, retrievalApi } from "../src/lib/retrievalApi";
 
-vi.mock("../src/lib/retrievalApi", () => ({
-  retrievalApi: {
-    listConversations: vi.fn(),
-    getConversation: vi.fn(),
-    ask: vi.fn(),
-    deleteConversation: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/retrievalApi", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/lib/retrievalApi")>();
+  return {
+    ...actual,
+    retrievalApi: {
+      listConversations: vi.fn(),
+      getConversation: vi.fn(),
+      ask: vi.fn(),
+      deleteConversation: vi.fn(),
+    },
+    assistantApi: {
+      query: vi.fn(),
+      voice: vi.fn(),
+    },
+  };
+});
 
 describe("Health Passport UI extensions", () => {
   it("renders AuraHero overview and triggers upload callback", async () => {
@@ -55,8 +63,10 @@ describe("Health Passport UI extensions", () => {
 
   it("renders AskPage conversations and submits questions with citations", async () => {
     vi.mocked(retrievalApi.listConversations).mockResolvedValue([]);
-    vi.mocked(retrievalApi.ask).mockResolvedValue({
-      conversation_id: "conv-1",
+    vi.mocked(assistantApi.query).mockResolvedValue({
+      route: "rag",
+      language: "en",
+      transcript: "What was my latest haemoglobin result?",
       answer: "Haemoglobin 13.4 g/dL",
       citations: [
         {
@@ -68,6 +78,8 @@ describe("Health Passport UI extensions", () => {
         },
       ],
       insufficient_evidence: false,
+      audio_url_or_base64: null,
+      detected_language: null,
     });
     vi.mocked(retrievalApi.getConversation).mockResolvedValue({
       id: "conv-1",

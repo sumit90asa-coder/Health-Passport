@@ -16,3 +16,7 @@ httpx>=0.27.0,<1.0.0
 setuptools>=68.0.0
 paddlepaddle>=2.6.0,<3.0.0
 paddleocr>=2.9.0,<3.0.0
+# Multilingual voice assistant (Sarvam Saaras v4 STT + edge-tts + WAV resampling)
+sarvamai>=0.1.0
+edge-tts>=7.0.0
+scipy>=1.13.0,<2.0.0

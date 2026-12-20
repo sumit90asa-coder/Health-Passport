@@ -28,6 +28,8 @@ _INSUFFICIENT_BY_LANG: dict[str, str] = {
     "en": INSUFFICIENT_EVIDENCE_MSG,
     "hi": "पर्याप्त प्रमाण नहीं मिला: मुझे आपके लिए उपलब्ध चिकित्सा रिकॉर्ड में यह जानकारी नहीं मिली।",
     "mr": "पुरेसा पुरावा सापडला नाही: तुमच्यासाठी उपलब्ध वैद्यकीय नोंदींमध्ये ही माहिती सापडली नाही.",
+    "sd": "ناکافي ثبوت: توهان لاءِ دستياب طبي ريڪارڊ ۾ هي معلومات نه ملي.",
+    "kn": "ಸಾಕಷ್ಟು ಸಾಕ್ಷ್ಯವಿಲ್ಲ: ನಿಮಗೆ ಲಭ್ಯವಿರುವ ವೈದ್ಯಕೀಯ ದಾಖಲೆಗಳಲ್ಲಿ ಈ ಮಾಹಿತಿ ಕಂಡುಬಂದಿಲ್ಲ.",
 }
 
 # Structural/question words that should NOT match bare headings like "DOD PRESCRIPTION".
@@ -124,7 +126,7 @@ def answer_question(
     db: Session,
     patient: Patient,
     question: str,
-    language: Literal["en", "hi", "mr"] | None = None,
+    language: Literal["en", "hi", "mr", "sd", "kn"] | None = None,
 ) -> RetrievalAnswer:
     insufficient_msg = _INSUFFICIENT_BY_LANG.get(language or "en", INSUFFICIENT_EVIDENCE_MSG)
 

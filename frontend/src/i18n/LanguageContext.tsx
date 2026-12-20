@@ -10,9 +10,10 @@ import { LANGUAGE_OPTIONS, type AppLanguage } from "./types";
 import { MESSAGES, type Messages } from "./translations";
 
 const LANGUAGE_STORAGE_KEY = "hp_language";
+const VALID_CODES = new Set<string>(LANGUAGE_OPTIONS.map((item) => item.code));
 
 export function isAppLanguage(val: string | null | undefined): val is AppLanguage {
-  return val === "en" || val === "hi" || val === "mr";
+  return Boolean(val && VALID_CODES.has(val));
 }
 
 export function getStoredLanguage(): AppLanguage {
@@ -37,6 +38,7 @@ interface LanguageContextValue {
   setLanguage: (lang: AppLanguage) => void;
   t: Messages;
   locale: string;
+  dir: "ltr" | "rtl";
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -52,6 +54,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.lang = language;
+      document.documentElement.dir = "ltr";
     }
   }, [language]);
 
@@ -63,6 +66,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       setLanguage,
       t: MESSAGES[language],
       locale: opt.locale,
+      dir: opt.dir,
     };
   }, [language]);
 
@@ -89,5 +93,6 @@ export function useI18n(): LanguageContextValue {
     setLanguage: persistLanguage,
     t: MESSAGES[fallbackLang],
     locale: opt.locale,
+    dir: opt.dir,
   };
 }

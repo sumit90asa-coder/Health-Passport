@@ -56,7 +56,7 @@ export const retrievalApi = {
   async ask(
     question: string,
     conversationId?: string,
-    language?: "en" | "hi" | "mr"
+    language?: "en" | "hi" | "mr" | "sd" | "kn"
   ): Promise<AskResponse> {
     const res = await fetch(`${API_BASE}/retrieval/ask`, {
       method: "POST",
@@ -88,5 +88,117 @@ export const retrievalApi = {
       headers: authHeaders(),
     });
     if (!res.ok) throw new ApiError(`Delete failed (${res.status})`, res.status);
+  },
+};
+
+export interface AssistantLanguageOption {
+  code: string;
+  label: string;
+  bcp47: string;
+}
+
+export const ASSISTANT_LANGUAGES: AssistantLanguageOption[] = [
+  { code: "en", label: "English", bcp47: "en-IN" },
+  { code: "hi", label: "हिन्दी", bcp47: "hi-IN" },
+  { code: "mr", label: "मराठी", bcp47: "mr-IN" },
+  { code: "sd", label: "سنڌي", bcp47: "sd-IN" },
+  { code: "kn", label: "ಕನ್ನಡ", bcp47: "kn-IN" },
+];
+
+export function getLanguageMeta(code: string): AssistantLanguageOption {
+  return (
+    ASSISTANT_LANGUAGES.find((l) => l.code === code) ?? {
+      code,
+      label: code.toUpperCase(),
+      bcp47: "en-IN",
+    }
+  );
+}
+
+export interface AssistantResponse {
+  route: "explain" | "rag" | string;
+  language: string;
+  transcript: string;
+  answer: string;
+  citations: CitationItem[];
+  insufficient_evidence: boolean;
+  audio_url_or_base64: string | null;
+  detected_language: string | null;
+}
+
+export class AssistantError extends ApiError {
+  code: string;
+  constructor(code: string, message: string, status: number) {
+    super(message, status);
+    this.code = code;
+  }
+}
+
+async function parseAssistantResponse(res: Response): Promise<AssistantResponse> {
+  if (!res.ok) {
+    let code = "assistant_error";
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = (await res.json()) as {
+        detail?: string | { code?: string; message?: string };
+      };
+      if (typeof body.detail === "string") {
+        message = body.detail;
+      } else if (body.detail && typeof body.detail === "object") {
+        if (body.detail.code) code = body.detail.code;
+        if (body.detail.message) message = body.detail.message;
+      }
+    } catch {
+      // Keep fallback.
+    }
+    throw new AssistantError(code, message, res.status);
+  }
+  return (await res.json()) as AssistantResponse;
+}
+
+export const assistantApi = {
+  async query(
+    question: string,
+    language: string,
+    documentId?: string,
+    shareToken?: string
+  ): Promise<AssistantResponse> {
+    const res = await fetch(`${API_BASE}/assistant/query`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        question,
+        language,
+        document_id: documentId ?? null,
+        share_token: shareToken ?? null,
+      }),
+    });
+    return parseAssistantResponse(res);
+  },
+
+  async voice(
+    audioBlob: Blob,
+    language: string,
+    documentId?: string,
+    shareToken?: string
+  ): Promise<AssistantResponse> {
+    const ext = audioBlob.type.includes("mp4")
+      ? "mp4"
+      : audioBlob.type.includes("ogg")
+        ? "ogg"
+        : audioBlob.type.includes("wav")
+          ? "wav"
+          : "webm";
+    const form = new FormData();
+    form.append("audio", audioBlob, `recording.${ext}`);
+    form.append("language", language);
+    if (documentId) form.append("document_id", documentId);
+    if (shareToken) form.append("share_token", shareToken);
+    const res = await fetch(`${API_BASE}/assistant/voice`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: form,
+    });
+    return parseAssistantResponse(res);
   },
 };

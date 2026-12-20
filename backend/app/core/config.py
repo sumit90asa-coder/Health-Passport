@@ -44,6 +44,14 @@ class Settings(BaseSettings):
     google_vision_api_key: str = ""
     handwriting_confidence_threshold: float = 0.80
 
+    # Sarvam AI speech-to-text (Saaras v4 remote API; never exposed to frontend)
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_stt_mode: str = "transcribe"
+    sarvam_stt_hinglish_mode: str = "codemix"
+    stt_max_seconds: int = 30
+    stt_timeout_seconds: float = 25.0
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
