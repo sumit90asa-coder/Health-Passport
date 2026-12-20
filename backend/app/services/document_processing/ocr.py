@@ -4,6 +4,7 @@ import logging
 import re
 import tempfile
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -145,6 +146,11 @@ class PaddleOCRProvider:
         if self._import_error is not None:
             return False
         try:
+            # Import torch before paddleocr on Windows so torch's shm.dll loads cleanly.
+            try:
+                import torch  # noqa: F401
+            except ImportError:
+                pass
             from paddleocr import PaddleOCR  # type: ignore[import-not-found]
 
             self._engine = PaddleOCR(
@@ -194,6 +200,12 @@ def _clean_deepseek_text(raw: str) -> str:
     text = re.sub(r"</?(?:table|thead|tbody|tr|th|td)[^>]*>", "", text, flags=re.IGNORECASE)
     text = html.unescape(text)
     lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.splitlines()]
+    # Strip markdown bold/headings so extractors and date parsers see clean field labels/values.
+    lines = [re.sub(r"^#{1,6}\s+", "", line).replace("**", "") for line in lines]
+    # Strip markdown bold/headings so extractors and date parsers see clean field labels/values.
+    lines = [re.sub(r"^#{1,6}\s+", "", line).replace("**", "") for line in lines]
+    # Strip markdown bold/headings so extractors and date parsers see clean field labels/values.
+    lines = [re.sub(r"^#{1,6}\s+", "", line).replace("**", "") for line in lines]
     # Collapse consecutive empty lines so the UI stays compact.
     cleaned: list[str] = []
     for line in lines:
@@ -326,12 +338,64 @@ class DisabledOCRProvider:
         )
 
 
-@lru_cache(maxsize=4)
+class HybridOCRProvider:
+    """Combines DeepSeek-OCR (layout/tables) with PaddleOCR (literal lines/numbers)."""
+
+    name = "hybrid"
+
+    def __init__(self, lang: str = "en", model_name: str = "deepseek-ai/DeepSeek-OCR", api_url: str = "") -> None:
+        self._paddle = PaddleOCRProvider(lang=lang)
+        self._deepseek = DeepSeekOCRProvider(model_name=model_name, api_url=api_url)
+
+    def extract_text(self, image: np.ndarray) -> OCRResult:
+        ds_res = self._deepseek.extract_text(image)
+        pd_res = self._paddle.extract_text(image)
+
+        if not ds_res.available and not pd_res.available:
+            return OCRResult(
+                text="",
+                engine=self.name,
+                available=False,
+                error=ds_res.error or pd_res.error or "Both OCR engines unavailable.",
+            )
+
+        base_text = ds_res.text if ds_res.available and ds_res.text.strip() else pd_res.text
+        if ds_res.available and pd_res.available and ds_res.text.strip() and pd_res.text.strip():
+            ds_lines = [re.sub(r"\s+", " ", ln).strip().lower() for ln in ds_res.text.splitlines() if ln.strip()]
+            ds_alnum = re.sub(r"[^a-z0-9]+", "", ds_res.text.lower())
+
+            def _is_duplicate(line: str) -> bool:
+                norm = re.sub(r"\s+", " ", line).strip().lower()
+                alnum = re.sub(r"[^a-z0-9]+", "", norm)
+                if not alnum or (len(alnum) >= 4 and alnum in ds_alnum):
+                    return True
+                return any(SequenceMatcher(None, norm, d).ratio() >= 0.65 for d in ds_lines)
+
+            extra = [
+                line.strip()
+                for line in pd_res.text.splitlines()
+                if line.strip() and not _is_duplicate(line)
+            ]
+            if extra:
+                base_text = f"{ds_res.text.rstrip()}\n\n" + "\n".join(extra)
+
+        return OCRResult(
+            text=base_text.strip(),
+            engine=self.name,
+            available=True,
+            lines=pd_res.lines,
+            mean_confidence=pd_res.mean_confidence,
+        )
+
+
+@lru_cache(maxsize=6)
 def _cached_provider(engine: str, lang: str, deepseek_model: str, deepseek_api_url: str) -> OCRProvider:
     if engine == "paddleocr":
         return PaddleOCRProvider(lang=lang)
     if engine == "deepseek":
         return DeepSeekOCRProvider(model_name=deepseek_model, api_url=deepseek_api_url)
+    if engine == "hybrid":
+        return HybridOCRProvider(lang=lang, model_name=deepseek_model, api_url=deepseek_api_url)
     raise ValueError(f"Unsupported OCR engine: {engine}")
 
 

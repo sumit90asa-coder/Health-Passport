@@ -177,3 +177,24 @@ def test_clean_deepseek_text_and_table_prescription_extraction():
     assert ("medication_name", "TAB. DEMO MEDICINE 1") in by_field
     assert ("dosage_directions", "1 Morning (Before Food) (10 Days)") in by_field
     assert ("follow_up", "12-05-2020") in by_field
+
+
+def test_hybrid_ocr_deduplicates_near_identical_lines():
+    from app.services.document_processing.ocr import HybridOCRProvider
+
+    provider = HybridOCRProvider()
+    provider._deepseek.extract_text = lambda img: OCRResult(
+        text="Dr. S. Rao, MBBS\nReg. No. 00000\nSunrise Clinic, Main Road. Phone 00000 00000",
+        engine="deepseek",
+        available=True,
+    )
+    provider._paddle.extract_text = lambda img: OCRResult(
+        text="Reg.No.00000\nSunrise Clinic Main Road.Phone ooooo ooooo\nTAB. PARACETAMOL 650 mg 1-1-1",
+        engine="paddleocr",
+        available=True,
+    )
+    res = provider.extract_text(np.zeros((20, 20, 3), dtype=np.uint8))
+    assert res.text.count("00000") == 3  # Only DeepSeek's 3 occurrences; Reg.No.00000 was deduplicated.
+    assert "Reg.No.00000" not in res.text
+    assert "Sunrise Clinic Main Road" not in res.text
+    assert "TAB. PARACETAMOL 650 mg 1-1-1" in res.text

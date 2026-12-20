@@ -1,4 +1,4 @@
-import { ApiError } from "./api";
+import { ApiError, authHeaders } from "./api";
 import type { TimelineEvent, TimelineFilters, TimelineResponse } from "../types/timeline";
 
 const API_BASE =
@@ -25,14 +25,16 @@ export const timelineApi = {
       if (value) params.set(key, value);
     });
     const qs = params.toString();
-    const res = await fetch(`${API_BASE}/timeline${qs ? `?${qs}` : ""}`);
+    const res = await fetch(`${API_BASE}/timeline${qs ? `?${qs}` : ""}`, {
+      headers: authHeaders(),
+    });
     return parseJson<TimelineResponse>(res);
   },
 
   async reviewDate(eventId: string, correctedDate: string): Promise<TimelineEvent> {
     const res = await fetch(`${API_BASE}/timeline/${eventId}/review`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({ corrected_date: correctedDate }),
     });
     return parseJson<TimelineEvent>(res);

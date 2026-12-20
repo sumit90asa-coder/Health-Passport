@@ -11,7 +11,14 @@ from app.db.session import get_db
 from app.models.document import Document
 from app.models.patient import Patient
 from app.models.share_grant import ShareGrant
-from app.schemas.document import DocumentDetailResponse, DocumentPageResponse, DocumentResponse
+from app.schemas.document import (
+    DocumentDetailResponse,
+    DocumentPageResponse,
+    DocumentResponse,
+    ExplainTermRequest,
+    ExplainTermResponse,
+)
+from app.services.explainer import explain_medical_term
 from app.schemas.share import (
     SharedLinkDetailResponse,
     SharedWithMeItem,
@@ -203,4 +210,32 @@ def preview_shared_document(
             "Content-Disposition": f'inline; filename="{doc.original_filename}"',
             "X-Content-Type-Options": "nosniff",
         },
+    )
+
+
+@router.post("/link/{token}/documents/{document_id}/explain", response_model=ExplainTermResponse)
+def explain_shared_document_term(
+    token: str,
+    document_id: uuid.UUID,
+    payload: ExplainTermRequest,
+    db: Session = Depends(get_db),
+    recipient: Patient = Depends(get_current_patient),
+) -> ExplainTermResponse:
+    grant = _authorize_link_grant(db, token, recipient)
+    doc = next((d for d in grant.documents if d.id == document_id), None)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found in this share grant.")
+    if not payload.term.strip():
+        raise HTTPException(status_code=422, detail="Enter a medical term to explain.")
+    page_text = "\n\n".join(p.extracted_text for p in doc.pages if p.extracted_text)
+    full_context = f"{payload.context}\n\n{page_text}".strip() if payload.context else page_text
+    try:
+        res = explain_medical_term(payload.term, full_context)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return ExplainTermResponse(
+        term=res.term,
+        explanation=res.explanation,
+        model=res.model,
+        uncertainty_noted=res.uncertainty_noted,
     )

@@ -72,6 +72,18 @@ class FactCorrectionRequest(BaseModel):
     note: str | None = None
 
 
+class ExplainTermRequest(BaseModel):
+    term: str
+    context: str = ""
+
+
+class ExplainTermResponse(BaseModel):
+    term: str
+    explanation: str
+    model: str
+    uncertainty_noted: bool
+
+
 class DocumentDetailResponse(DocumentResponse):
     pages: list[DocumentPageResponse] = []
     facts: list[ExtractedFactResponse] = []

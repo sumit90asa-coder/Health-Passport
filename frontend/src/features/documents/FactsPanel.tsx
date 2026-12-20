@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, FileSearch, PencilLine } from "lucide-react";
-import { getCropUrl } from "../../lib/api";
+import { AlertTriangle, CheckCircle2, FileSearch, HelpCircle, Loader2, PencilLine, Sparkles } from "lucide-react";
+import { api, getCropUrl, type ExplainTermResult } from "../../lib/api";
 import type { ExtractedFact } from "../../types/document";
 
 interface FactsPanelProps {
+  documentId?: string;
+  shareToken?: string;
   facts: ExtractedFact[];
   activeFactId: string | null;
   onSelectFact: (fact: ExtractedFact) => void;
@@ -28,6 +30,8 @@ function formatStatusLabel(fact: ExtractedFact): { label: string; ok: boolean } 
 }
 
 export function FactsPanel({
+  documentId,
+  shareToken,
   facts,
   activeFactId,
   onSelectFact,
@@ -36,8 +40,33 @@ export function FactsPanel({
 }: FactsPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftValue, setDraftValue] = useState("");
+  const [customTerm, setCustomTerm] = useState("");
+  const [customResult, setCustomResult] = useState<ExplainTermResult | null>(null);
+  const [customError, setCustomError] = useState<string | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [factExplanations, setFactExplanations] = useState<Record<string, ExplainTermResult>>({});
 
-  if (facts.length === 0) {
+  const handleExplain = async (key: string, term: string, context = "") => {
+    if (!documentId || !term.trim()) return;
+    setLoadingKey(key);
+    if (key === "custom") setCustomError(null);
+    try {
+      const result = await api.explainTerm(documentId, term.trim(), context, shareToken);
+      if (key === "custom") {
+        setCustomResult(result);
+      } else {
+        setFactExplanations((prev) => ({ ...prev, [key]: result }));
+      }
+    } catch (err) {
+      if (key === "custom") {
+        setCustomError(err instanceof Error ? err.message : "Could not explain term.");
+      }
+    } finally {
+      setLoadingKey(null);
+    }
+  };
+
+  if (facts.length === 0 && !documentId) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
         No structured facts extracted yet. Review the source page directly.
@@ -54,8 +83,64 @@ export function FactsPanel({
         <p className="mt-0.5 text-xs text-slate-500">
           Select any fact to jump to its cited source page and highlight the supporting passage.
         </p>
+
+        {documentId && (
+          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleExplain("custom", customTerm);
+              }}
+            >
+              <input
+                type="text"
+                value={customTerm}
+                onChange={(e) => setCustomTerm(e.target.value)}
+                placeholder="Ask about a term in English, Hindi, or Hinglish (e.g. 0-0-1 kya hota hai)..."
+                aria-label="Medical term to explain"
+                className="min-w-[180px] flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+              />
+              <button
+                type="submit"
+                disabled={loadingKey === "custom" || !customTerm.trim()}
+                className="inline-flex items-center gap-1 rounded-md bg-health-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-health-700 disabled:opacity-50"
+              >
+                {loadingKey === "custom" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                Explain
+              </button>
+            </form>
+
+            {customError && (
+              <p role="alert" className="mt-2 text-xs text-rose-700">
+                {customError}
+              </p>
+            )}
+
+            {customResult && (
+              <div className="mt-2 rounded-md border border-health-100 bg-white px-3 py-2 text-xs text-slate-800">
+                <p className="font-semibold text-health-800">
+                  {customResult.term} — Plain-language explanation
+                </p>
+                <p className="mt-0.5 leading-relaxed">{customResult.explanation}</p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Term explanation only — not a diagnosis or treatment advice.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
+      {facts.length === 0 ? (
+        <div className="p-5 text-sm text-slate-600">
+          No structured facts extracted yet. Review the source page directly or ask about a term above.
+        </div>
+      ) : (
       <ul className="divide-y divide-slate-100">
         {facts.map((fact) => {
           const isSelected = fact.id === activeFactId;
@@ -155,25 +240,59 @@ export function FactsPanel({
                 </div>
               </button>
 
-              {onCorrectFact && (
+              {(onCorrectFact || (documentId && displayValue)) && (
                 <div className="px-4 pb-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isEditing) {
-                        setEditingId(null);
-                      } else {
-                        setEditingId(fact.id);
-                        setDraftValue(displayValue ?? "");
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-health-700"
-                  >
-                    <PencilLine className="h-3 w-3" />
-                    {isEditing ? "Cancel correction" : "Correct value"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {documentId && displayValue && (
+                      <button
+                        type="button"
+                        disabled={loadingKey === fact.id}
+                        onClick={() =>
+                          handleExplain(fact.id, displayValue, fact.original_wording)
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-health-700 hover:text-health-800 disabled:opacity-50"
+                      >
+                        {loadingKey === fact.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <HelpCircle className="h-3 w-3" />
+                        )}
+                        Explain
+                      </button>
+                    )}
 
-                  {isEditing && (
+                    {onCorrectFact && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditing) {
+                            setEditingId(null);
+                          } else {
+                            setEditingId(fact.id);
+                            setDraftValue(displayValue ?? "");
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-health-700"
+                      >
+                        <PencilLine className="h-3 w-3" />
+                        {isEditing ? "Cancel correction" : "Correct value"}
+                      </button>
+                    )}
+                  </div>
+
+                  {factExplanations[fact.id] && (
+                    <div className="mt-2 rounded-md border border-health-100 bg-health-50/50 px-3 py-2 text-xs text-slate-800">
+                      <p className="font-medium text-health-800">Plain-language explanation</p>
+                      <p className="mt-0.5 leading-relaxed">
+                        {factExplanations[fact.id].explanation}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Explanation only (preserves original wording) — not medical advice.
+                      </p>
+                    </div>
+                  )}
+
+                  {isEditing && onCorrectFact && (
                     <form
                       className="mt-2 flex flex-wrap items-center gap-2"
                       onSubmit={(e) => {
@@ -214,6 +333,7 @@ export function FactsPanel({
           );
         })}
       </ul>
+      )}
     </div>
   );
 }

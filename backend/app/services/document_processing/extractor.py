@@ -21,11 +21,23 @@ _PIPE_MED_ROW_RE = re.compile(
 )
 _MED_HEADER_RE = re.compile(r"^\s*(?:medicin(?:e|al)\s+name|drug|medication)\s*\|", re.IGNORECASE)
 _RX_KV_RULES: list[tuple[str, re.Pattern[str]]] = [
-    ("follow_up", re.compile(r"^follow\s*[\-\s]?up\s*:\s*(.+)$", re.IGNORECASE)),
-    ("patient_identifier", re.compile(r"^(?:id|patient)\s*:\s*(.+)$", re.IGNORECASE)),
-    ("prescriber", re.compile(r"^.*reg\.?\s*no\s*:\s*.+$", re.IGNORECASE)),
+    ("follow_up", re.compile(r"^(?:follow\s*[\-\s]?up|review\s*date)\s*[:\s]*(.+)$", re.IGNORECASE)),
+    ("patient_identifier", re.compile(r"^(?:id|patient(?:'s)?\s*(?:id|name))\s*[:\s]*(.+)$", re.IGNORECASE)),
+    ("prescriber", re.compile(r"^.*reg\.?\s*no\.?\s*[:\s]*.*$", re.IGNORECASE)),
     ("advice", re.compile(r"^(?:\*\s*|advice\s*:\s*|seg\s*:\s*|sig\s*:\s*)(.+)$", re.IGNORECASE)),
 ]
+_RX_SECTION_HEADERS: dict[str, str] = {
+    "diagnosis": "diagnosis",
+    "complaints": "complaints",
+    "findings": "findings",
+    "advice": "additional_instructions",
+    "advice given": "additional_instructions",
+    "tests advised": "tests_advised",
+}
+_RX_FORM_MED_RE = re.compile(
+    r"\b(?P<form>TAB|CAP|SYP|INJ|DROPS|OINT)\.\s*(?P<name>[A-Z][A-Za-z0-9\-]+(?:\s+[A-Z][A-Za-z0-9\-]+)?)",
+    re.IGNORECASE,
+)
 _MED_LINE_RE = re.compile(
     r"^\s*(?:\d+[.)]\s*)?"
     r"(?:medication\s*[:\-]\s*)?"
@@ -140,20 +152,22 @@ class DeterministicExtractor:
                     i += 1
                     continue
 
-                if re.search(r"^advice\s*(?:given)?\s*:", line, re.IGNORECASE) and i + 1 < len(lines):
-                    advice_line = lines[i + 1]
-                    facts.append(
-                        CandidateFact(
-                            field_name="additional_instructions",
-                            extracted_value=advice_line,
-                            original_wording=advice_line,
-                            supporting_quote=advice_line,
-                            page_number=page_num,
-                            confidence=0.78,
+                section_field = _RX_SECTION_HEADERS.get(line.rstrip(":").strip().lower())
+                if section_field and i + 1 < len(lines):
+                    next_val = lines[i + 1]
+                    if next_val.rstrip(":").strip().lower() not in _RX_SECTION_HEADERS:
+                        facts.append(
+                            CandidateFact(
+                                field_name=section_field,
+                                extracted_value=next_val,
+                                original_wording=next_val,
+                                supporting_quote=next_val,
+                                page_number=page_num,
+                                confidence=0.80,
+                            )
                         )
-                    )
-                    i += 2
-                    continue
+                        i += 2
+                        continue
 
                 if re.search(r"\b(?:BP|Temp|Pulse|SpO2|Weight)\b", line, re.IGNORECASE) and re.search(r"\d", line):
                     facts.append(
@@ -327,6 +341,34 @@ class DeterministicExtractor:
                                 supporting_quote=instructions,
                                 page_number=page_num,
                                 confidence=0.72,
+                            )
+                        )
+                    i += 1
+                    continue
+
+                m_form_med = _RX_FORM_MED_RE.search(line)
+                if m_form_med and "|" not in line:
+                    med_name = f"{m_form_med.group('form').upper()}. {m_form_med.group('name').strip()}"
+                    facts.append(
+                        CandidateFact(
+                            field_name="medication_name",
+                            extracted_value=med_name,
+                            original_wording=line,
+                            supporting_quote=line,
+                            page_number=page_num,
+                            confidence=0.80,
+                        )
+                    )
+                    dose_match = re.search(r"\b\d+\s*-\s*\d+\s*-\s*\d+\b", line)
+                    if dose_match:
+                        facts.append(
+                            CandidateFact(
+                                field_name="dosage_directions",
+                                extracted_value=dose_match.group(0),
+                                original_wording=line,
+                                supporting_quote=line,
+                                page_number=page_num,
+                                confidence=0.76,
                             )
                         )
                 i += 1

@@ -83,6 +83,7 @@ export function UploadDropzone({
           >
             <option value="paddleocr">PaddleOCR (Fast, CPU)</option>
             <option value="deepseek">DeepSeek-OCR (GPU, Tables &amp; Handwriting)</option>
+            <option value="hybrid">Hybrid (PaddleOCR + DeepSeek-OCR)</option>
           </select>
         </div>
 

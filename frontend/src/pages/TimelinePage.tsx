@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Calendar, CheckCircle2, Copy, FileText } from "lucide-react";
 import { formatDocType } from "../components/StatusBadge";
+import { getCurrentUserEmail } from "../lib/api";
 import { timelineApi } from "../lib/timelineApi";
 import type { TimelineEvent, TimelineFilters } from "../types/timeline";
 
@@ -140,9 +141,10 @@ function TimelineCard({
 export function TimelinePage() {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<TimelineFilters>({});
+  const userEmail = getCurrentUserEmail();
 
   const timelineQuery = useQuery({
-    queryKey: ["timeline", filters],
+    queryKey: ["timeline", userEmail, filters],
     queryFn: () => timelineApi.list(filters),
   });
 

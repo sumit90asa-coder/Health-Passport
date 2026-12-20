@@ -25,9 +25,12 @@ from app.schemas.document import (
     DocumentPageResponse,
     DocumentResponse,
     DocumentStatusResponse,
+    ExplainTermRequest,
+    ExplainTermResponse,
     ExtractedFactResponse,
     FactCorrectionRequest,
 )
+from app.services.explainer import explain_medical_term
 from app.services.document_processing.handwriting import crop_region
 from app.services.document_processing.pipeline import process_document
 from app.services.document_processing.validator import (
@@ -72,7 +75,7 @@ def _serialize_fact(fact: ExtractedFact) -> ExtractedFactResponse:
 @router.post("/upload", response_model=DocumentDetailResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     file: UploadFile = File(...),
-    ocr_engine: Literal["paddleocr", "deepseek"] = Form("paddleocr"),
+    ocr_engine: Literal["paddleocr", "deepseek", "hybrid"] = Form("paddleocr"),
     db: Session = Depends(get_db),
     patient: Patient = Depends(get_current_patient),
     storage: PrivateStorage = Depends(get_storage),
@@ -302,6 +305,32 @@ def preview_document(
             "Content-Disposition": f'inline; filename="{doc.original_filename}"',
             "X-Content-Type-Options": "nosniff",
         },
+    )
+
+
+@router.post("/{document_id}/explain", response_model=ExplainTermResponse)
+def explain_document_term(
+    document_id: uuid.UUID,
+    payload: ExplainTermRequest,
+    db: Session = Depends(get_db),
+    patient: Patient = Depends(get_current_patient),
+) -> ExplainTermResponse:
+    doc = DocumentRepository(db).get_detail_for_patient(document_id, patient.id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if not payload.term.strip():
+        raise HTTPException(status_code=422, detail="Enter a medical term to explain.")
+    page_text = "\n\n".join(p.extracted_text for p in doc.pages if p.extracted_text)
+    full_context = f"{payload.context}\n\n{page_text}".strip() if payload.context else page_text
+    try:
+        res = explain_medical_term(payload.term, full_context)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return ExplainTermResponse(
+        term=res.term,
+        explanation=res.explanation,
+        model=res.model,
+        uncertainty_noted=res.uncertainty_noted,
     )
 
 

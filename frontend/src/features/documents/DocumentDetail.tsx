@@ -89,6 +89,8 @@ export function DocumentDetailView({
           }}
         />
         <FactsPanel
+          documentId={document.id}
+          shareToken={shareToken}
           facts={document.facts}
           activeFactId={activeFactId}
           onSelectFact={handleSelectFact}

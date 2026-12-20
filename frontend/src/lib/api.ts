@@ -22,7 +22,7 @@ export function setCurrentUserEmail(email: string): void {
   }
 }
 
-function authHeaders(): Record<string, string> {
+export function authHeaders(): Record<string, string> {
   return { "X-Patient-Email": getCurrentUserEmail() };
 }
 
@@ -57,7 +57,14 @@ export interface SharedLinkDetail {
   documents: DocumentDetail[];
 }
 
-export type OcrEngine = "paddleocr" | "deepseek";
+export interface ExplainTermResult {
+  term: string;
+  explanation: string;
+  model: string;
+  uncertainty_noted: boolean;
+}
+
+export type OcrEngine = "paddleocr" | "deepseek" | "hybrid";
 
 export const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
 export const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024;
@@ -125,7 +132,8 @@ export function getCropUrl(
   bbox: number[]
 ): string {
   const [x1, y1, x2, y2] = bbox;
-  return `${API_BASE}/documents/${documentId}/crop?page=${pageNumber}&x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`;
+  const viewer = encodeURIComponent(getCurrentUserEmail());
+  return `${API_BASE}/documents/${documentId}/crop?page=${pageNumber}&x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}&viewer=${viewer}`;
 }
 
 export const api = {
@@ -255,5 +263,22 @@ export const api = {
       body: JSON.stringify({ corrected_value: correctedValue, note }),
     });
     return handleResponse(res);
+  },
+
+  async explainTerm(
+    documentId: string,
+    term: string,
+    context: string = "",
+    shareToken?: string
+  ): Promise<ExplainTermResult> {
+    const url = shareToken
+      ? `${API_BASE}/shares/link/${encodeURIComponent(shareToken)}/documents/${documentId}/explain`
+      : `${API_BASE}/documents/${documentId}/explain`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ term, context }),
+    });
+    return handleResponse<ExplainTermResult>(res);
   },
 };

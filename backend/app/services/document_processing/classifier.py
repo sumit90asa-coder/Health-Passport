@@ -13,6 +13,8 @@ _SIGNALS: dict[str, tuple[tuple[str, float], ...]] = {
         (r"\bafter meals\b|\bbefore meals\b|\brefills?\b", 0.20),
         (r"\bprescriber\b|\bprescribing date\b|\bsig\s*:|\bdx\s*:", 0.25),
         (r"\d+(?:\.\d+)?\s*(?:mg|mcg|ml|tablet|capsule)s?\b", 0.20),
+        (r"\bdr\.?\s+[a-z].*\b(?:mbbs|md)\b|\breg\.?\s*no\b", 0.20),
+        (r"\bcomplaints\b|\bdiagnosis\b|\badvice\b|\breview\s+date\b", 0.15),
     ),
     "lab_report": (
         (r"\blab(?:oratory)?\s+report\b", 0.50),
