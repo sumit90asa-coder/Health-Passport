@@ -111,3 +111,12 @@
 .animate-aura-glow {
   animation: aura-glow-shift 6s ease-in-out infinite;
 }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

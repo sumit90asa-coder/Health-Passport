@@ -216,16 +216,17 @@ export function PassportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#181628]/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#181628]/40 p-2 sm:p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="passport-modal-title"
       onClick={onClose}
     >
-      <div
-        className="glass-panel relative my-8 w-full max-w-lg overflow-hidden rounded-[28px] p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex min-h-full items-end justify-center sm:items-center">
+        <div
+          className="glass-panel relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-[24px] p-4 sm:rounded-[28px] sm:p-6"
+          onClick={(e) => e.stopPropagation()}
+        >
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -734,11 +735,12 @@ export function PassportModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-white/85 px-3 py-1.5 text-xs font-semibold text-[#16171d] shadow-2xs transition hover:bg-white"
+            className="min-h-[38px] rounded-xl bg-white/85 px-3 py-1.5 text-xs font-semibold text-[#16171d] shadow-2xs transition hover:bg-white"
           >
             {t.modal.continueBtn}
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

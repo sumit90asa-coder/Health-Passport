@@ -27,7 +27,7 @@ export function StatusBadge({ status }: { status: ProcessingStatus }) {
   const label = t.status[status] ?? t.status.uploaded;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm ${className}`}
     >
       {status === "completed" && <CheckCircle2 className="h-3 w-3" />}
       {status === "reviewing" && <AlertTriangle className="h-3 w-3" />}

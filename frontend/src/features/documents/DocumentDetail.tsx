@@ -49,10 +49,10 @@ export function DocumentDetailView({
 
   return (
     <div className="space-y-4">
-      <div className="glass-panel rounded-[28px] p-5">
+      <div className="glass-panel rounded-[24px] p-4 sm:rounded-[28px] sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold tracking-tight text-[#16171d]">
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words text-base font-semibold tracking-tight text-[#16171d] sm:text-lg">
               {document.original_filename}
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#545768]">
@@ -91,7 +91,7 @@ export function DocumentDetailView({
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-12">
-        <div className="xl:col-span-6">
+        <div className="min-w-0 xl:col-span-6">
           <PreviewPane
             document={document}
             activePage={activePage}
@@ -105,7 +105,7 @@ export function DocumentDetailView({
             }}
           />
         </div>
-        <div className="xl:col-span-6">
+        <div className="min-w-0 xl:col-span-6">
           <FactsPanel
             documentId={document.id}
             shareToken={shareToken}

@@ -203,8 +203,8 @@ export function FactsPanel({
   };
 
   return (
-    <div className="glass-panel overflow-hidden rounded-[28px]">
-      <div className="border-b border-white/60 bg-white/40 px-5 py-3.5">
+    <div className="glass-panel min-w-0 overflow-hidden rounded-[24px] sm:rounded-[28px]">
+      <div className="border-b border-white/60 bg-white/40 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold tracking-tight text-[#16171d]">
@@ -259,7 +259,7 @@ export function FactsPanel({
         {documentId && (
           <div className="mt-3 rounded-2xl border border-white/80 bg-white/75 p-2.5 shadow-2xs">
             <form
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-col gap-2 sm:flex-row sm:items-center"
               onSubmit={(e) => {
                 e.preventDefault();
                 handleExplain("custom", customTerm);
@@ -271,12 +271,12 @@ export function FactsPanel({
                 onChange={(e) => setCustomTerm(e.target.value)}
                 placeholder={t.facts.explainPlaceholder}
                 aria-label={t.facts.explainAria}
-                className="min-w-[180px] flex-1 rounded-xl border border-slate-200/80 bg-white px-3 py-1.5 text-xs text-[#16171d] placeholder:text-[#75788a] focus:border-[#7874b8] focus:outline-none"
+                className="min-w-0 w-full flex-1 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs text-[#16171d] placeholder:text-[#75788a] focus:border-[#7874b8] focus:outline-none sm:py-1.5"
               />
               <button
                 type="submit"
                 disabled={loadingKey === "custom" || !customTerm.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#16171d] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#272935] disabled:opacity-50"
+                className="inline-flex min-h-[38px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#16171d] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#272935] disabled:opacity-50 sm:min-h-[32px] sm:w-auto"
               >
                 {loadingKey === "custom" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -377,7 +377,7 @@ export function FactsPanel({
                       return (
                         <li
                           key={fact.id}
-                          className={`rounded-xl border p-3 transition-all ${
+                          className={`min-w-0 rounded-xl border p-3 transition-all ${
                             isSelected
                               ? "border-[#8d88cb]/65 bg-gradient-to-br from-[#ecebff]/90 via-white to-[#fceef1]/90 shadow-xs"
                               : "border-white/85 bg-white/85 hover:bg-white"
@@ -386,14 +386,14 @@ export function FactsPanel({
                           <button
                             type="button"
                             onClick={() => onSelectFact(fact)}
-                            className="w-full text-left"
+                            className="w-full min-w-0 text-left"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5b5e70]">
+                              <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#5b5e70]">
                                 {fieldLabel}
                               </span>
                               <span
-                                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                                   badge.ok
                                     ? "border-emerald-200/80 bg-emerald-50/90 text-emerald-800"
                                     : "border-amber-200/90 bg-amber-50/90 text-amber-900"
@@ -408,7 +408,7 @@ export function FactsPanel({
                               </span>
                             </div>
 
-                            <p className="mt-1 text-[13.5px] font-semibold leading-snug text-[#16171d]">
+                            <p className="mt-1 break-words [overflow-wrap:anywhere] text-[13.5px] font-semibold leading-snug text-[#16171d]">
                               {displayValue ?? (
                                 <span className="font-normal italic text-[#656878]">
                                   {t.facts.unknownValue}
@@ -417,7 +417,7 @@ export function FactsPanel({
                             </p>
 
                             {fact.corrected_value && fact.extracted_value !== fact.corrected_value && (
-                              <p className="mt-0.5 text-[11px] text-[#5e6070]">
+                              <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-[11px] text-[#5e6070]">
                                 {formatMessage(t.facts.originalLabel, {
                                   val: fact.extracted_value ?? t.facts.notFoundText,
                                 })}
@@ -425,7 +425,7 @@ export function FactsPanel({
                             )}
 
                             {showQuote && (
-                              <blockquote className="mt-1.5 border-l-2 border-[#9398d4]/60 pl-2 text-[11px] leading-relaxed text-[#575a6b]">
+                              <blockquote className="mt-1.5 break-words [overflow-wrap:anywhere] border-l-2 border-[#9398d4]/60 pl-2 text-[11px] leading-relaxed text-[#575a6b]">
                                 “{cleanMinorOcrTypos(fact.supporting_quote)}”
                               </blockquote>
                             )}

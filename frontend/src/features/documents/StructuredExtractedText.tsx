@@ -603,8 +603,8 @@ function KeyValueList({
             key={`${item.label}-${idx}`}
             className={
               stacked
-                ? `rounded-xl px-3 py-2 ${matched ? "bg-amber-100/90" : "bg-slate-50/80"}`
-                : `flex flex-wrap items-baseline justify-between gap-2 rounded-lg px-2.5 py-1.5 ${
+                ? `min-w-0 rounded-xl px-3 py-2 ${matched ? "bg-amber-100/90" : "bg-slate-50/80"}`
+                : `flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg px-2.5 py-1.5 ${
                     matched ? "bg-amber-100/90" : "bg-slate-50/70"
                   }`
             }
@@ -612,7 +612,7 @@ function KeyValueList({
             <dt className={stacked ? "text-[11px] font-semibold text-[#545768]" : "font-medium text-[#545768]"}>
               {item.label}
             </dt>
-            <dd className={stacked ? "mt-0.5 leading-relaxed text-[#16171d]" : "font-semibold text-[#16171d]"}>
+            <dd className={stacked ? "mt-0.5 break-words [overflow-wrap:anywhere] leading-relaxed text-[#16171d]" : "break-words [overflow-wrap:anywhere] font-semibold text-[#16171d]"}>
               {renderKeyValueContent(item, highlightQuote)}
             </dd>
           </div>
@@ -637,7 +637,7 @@ function MixedSectionList({
           return (
             <p
               key={idx}
-              className={`rounded-xl px-3 py-2 leading-relaxed text-[#16171d] ${
+              className={`min-w-0 break-words [overflow-wrap:anywhere] rounded-xl px-3 py-2 leading-relaxed text-[#16171d] ${
                 matched ? "bg-amber-100/90" : "bg-slate-50/80"
               }`}
             >
@@ -649,10 +649,10 @@ function MixedSectionList({
         return (
           <div
             key={`${entry.label}-${idx}`}
-            className={`rounded-xl px-3 py-2 ${matched ? "bg-amber-100/90" : "bg-slate-50/80"}`}
+            className={`min-w-0 rounded-xl px-3 py-2 ${matched ? "bg-amber-100/90" : "bg-slate-50/80"}`}
           >
             <p className="text-[11px] font-semibold text-[#545768]">{entry.label}</p>
-            <p className="mt-0.5 leading-relaxed text-[#16171d]">
+            <p className="mt-0.5 break-words [overflow-wrap:anywhere] leading-relaxed text-[#16171d]">
               {renderKeyValueContent(entry, highlightQuote)}
             </p>
           </div>
@@ -798,7 +798,7 @@ export function StructuredExtractedText({
           icon={<FlaskConical className="h-3.5 w-3.5" />}
         >
           <div className="overflow-hidden rounded-xl border border-slate-200/75 bg-white/90">
-            <div className="grid grid-cols-12 gap-2 border-b border-slate-200/75 bg-slate-50/90 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#5b5e70]">
+            <div className="hidden grid-cols-12 gap-2 border-b border-slate-200/75 bg-slate-50/90 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#5b5e70] sm:grid">
               <span className="col-span-5">{t.structured.testName}</span>
               <span className="col-span-3">{t.structured.result}</span>
               <span className="col-span-4 text-right">{t.structured.referenceRange}</span>
@@ -808,17 +808,19 @@ export function StructuredExtractedText({
                 const isRowMatch = lineMatchesQuote(row.rawLine, highlightQuote);
                 const cols = (
                   <Fragment>
-                    <span className="col-span-5 font-semibold text-[#16171d]">
+                    <span className="break-words [overflow-wrap:anywhere] font-semibold text-[#16171d] sm:col-span-5">
                       {row.testName}{" "}
                     </span>
-                    <span className="col-span-3 font-mono font-semibold text-[#16171d]">
-                      {!isRowMatch && <span className="sr-only">{t.structured.valueSrPrefix}</span>}
-                      {row.result}
-                      {row.referenceRange ? " " : ""}
-                    </span>
-                    <span className="col-span-4 text-right font-mono text-[11px] text-[#545768]">
-                      {row.referenceRange ?? "—"}
-                    </span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 sm:contents">
+                      <span className="font-mono font-semibold text-[#16171d] sm:col-span-3">
+                        {!isRowMatch && <span className="sr-only">{t.structured.valueSrPrefix}</span>}
+                        {row.result}
+                        {row.referenceRange ? " " : ""}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#545768] sm:col-span-4 sm:text-right">
+                        {row.referenceRange ?? "—"}
+                      </span>
+                    </div>
                   </Fragment>
                 );
 
@@ -828,11 +830,13 @@ export function StructuredExtractedText({
                     className={`px-3 py-2 ${isRowMatch ? "bg-amber-50/75" : ""}`}
                   >
                     {isRowMatch ? (
-                      <mark className="grid grid-cols-12 items-center gap-2 rounded-lg bg-amber-200 px-2 py-1 text-[#16171d] shadow-2xs">
+                      <mark className="flex flex-col gap-1 rounded-lg bg-amber-200 px-2 py-1.5 text-[#16171d] shadow-2xs sm:grid sm:grid-cols-12 sm:items-center sm:gap-2">
                         {cols}
                       </mark>
                     ) : (
-                      <div className="grid grid-cols-12 items-center gap-2">{cols}</div>
+                      <div className="flex flex-col gap-1 sm:grid sm:grid-cols-12 sm:items-center sm:gap-2">
+                        {cols}
+                      </div>
                     )}
                   </div>
                 );
@@ -939,7 +943,10 @@ export function StructuredExtractedText({
         >
           <div className="space-y-1.5 leading-relaxed text-[#2c2e3b]">
             {sections.notes.map((line, idx) => (
-              <p key={idx} className="rounded-lg bg-slate-50/70 px-2.5 py-1.5">
+              <p
+                key={idx}
+                className="min-w-0 break-words [overflow-wrap:anywhere] rounded-lg bg-slate-50/70 px-2.5 py-1.5"
+              >
                 {renderHighlightedText(cleanMinorOcrTypos(line), highlightQuote)}
               </p>
             ))}

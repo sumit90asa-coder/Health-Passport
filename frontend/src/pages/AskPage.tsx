@@ -311,7 +311,7 @@ export function AskPage() {
   return (
     <div className="space-y-6">
       {/* Compact atmospheric prompt banner */}
-      <section className="aura-hero-surface relative overflow-hidden rounded-[30px] border border-white/55 px-6 py-7 shadow-[0_20px_56px_-26px_rgba(40,32,76,0.3)] sm:px-8">
+      <section className="aura-hero-surface relative overflow-hidden rounded-[24px] border border-white/55 px-4 py-5 shadow-[0_20px_56px_-26px_rgba(40,32,76,0.3)] sm:rounded-[30px] sm:px-8 sm:py-7">
         <div className="aura-grain pointer-events-none absolute inset-0 opacity-40" />
         <div
           aria-hidden="true"
@@ -319,13 +319,13 @@ export function AskPage() {
         />
 
         <div className="relative z-10 max-w-3xl">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
               {t.ask.eyebrow}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 rounded-full border border-white/45 bg-white/20 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                <Globe className="h-3.5 w-3.5" />
+              <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/45 bg-white/20 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                <Globe className="h-3.5 w-3.5 shrink-0" />
                 <select
                   aria-label="Assistant language"
                   value={voiceLang}
@@ -339,19 +339,19 @@ export function AskPage() {
                   ))}
                 </select>
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+              <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
                 <input
                   type="checkbox"
                   checked={autoPlayVoice}
                   onChange={(e) => setAutoPlayVoice(e.target.checked)}
-                  className="h-3 w-3 accent-[#16171d]"
+                  className="h-3.5 w-3.5 accent-[#16171d]"
                 />
                 <span>Auto-play voice</span>
               </label>
             </div>
           </div>
 
-          <h2 className="mt-1.5 text-3xl font-medium tracking-[-0.04em] text-white sm:text-4xl">
+          <h2 className="mt-1.5 text-[2rem] font-medium tracking-[-0.04em] text-white sm:text-4xl">
             {t.ask.heading}
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-white/90 sm:text-sm">
@@ -359,7 +359,7 @@ export function AskPage() {
           </p>
 
           <form
-            className="mt-5 flex flex-col gap-2 sm:flex-row"
+            className="mt-4 flex flex-col gap-2 sm:mt-5 sm:flex-row"
             onSubmit={(e) => {
               e.preventDefault();
               submitQuestion(question);
@@ -372,45 +372,47 @@ export function AskPage() {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder={t.ask.placeholder}
               aria-label={t.ask.inputAria}
-              className="flex-1 rounded-2xl border border-white/75 bg-white/92 px-4 py-3 text-sm text-[#16171d] placeholder:text-[#6e7182] shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-white/80"
+              className="min-w-0 w-full flex-1 rounded-2xl border border-white/75 bg-white/92 px-4 py-3 text-sm text-[#16171d] placeholder:text-[#6e7182] shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-white/80"
             />
-            <button
-              type="button"
-              onClick={() => (isRecording ? stopRecording() : void startRecording())}
-              disabled={isBusy}
-              aria-label={isRecording ? "Stop recording" : "Speak question"}
-              className={`inline-flex h-[46px] items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold shadow-[0_12px_28px_-10px_rgba(22,23,29,0.35)] transition disabled:opacity-75 ${
-                isRecording
-                  ? "bg-rose-600 text-white hover:bg-rose-700"
-                  : "border border-white/70 bg-white/90 text-[#16171d] hover:bg-white"
-              }`}
-            >
-              {isRecording ? (
-                <>
-                  <MicOff className="h-4 w-4" />
-                  <span>Stop ({secondsLeft}s)</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="h-4 w-4" />
-                  <span>Speak</span>
-                </>
-              )}
-            </button>
-            <button
-              type="submit"
-              disabled={isBusy || !question.trim()}
-              className="group inline-flex h-[46px] items-center justify-center gap-2.5 rounded-2xl bg-white py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#16171d] shadow-[0_12px_28px_-10px_rgba(22,23,29,0.35)] transition hover:bg-white/95 disabled:opacity-80"
-            >
-              <span>{t.ask.askBtn}</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#16171d] text-white">
-                {isBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+            <div className="grid grid-cols-2 gap-2 sm:contents">
+              <button
+                type="button"
+                onClick={() => (isRecording ? stopRecording() : void startRecording())}
+                disabled={isBusy}
+                aria-label={isRecording ? "Stop recording" : "Speak question"}
+                className={`inline-flex h-[46px] items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold shadow-[0_12px_28px_-10px_rgba(22,23,29,0.35)] transition disabled:opacity-75 ${
+                  isRecording
+                    ? "bg-rose-600 text-white hover:bg-rose-700"
+                    : "border border-white/70 bg-white/90 text-[#16171d] hover:bg-white"
+                }`}
+              >
+                {isRecording ? (
+                  <>
+                    <MicOff className="h-4 w-4" />
+                    <span>Stop ({secondsLeft}s)</span>
+                  </>
                 ) : (
-                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                  <>
+                    <Mic className="h-4 w-4" />
+                    <span>Speak</span>
+                  </>
                 )}
-              </span>
-            </button>
+              </button>
+              <button
+                type="submit"
+                disabled={isBusy || !question.trim()}
+                className="group inline-flex h-[46px] items-center justify-center gap-2.5 rounded-2xl bg-white py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#16171d] shadow-[0_12px_28px_-10px_rgba(22,23,29,0.35)] transition hover:bg-white/95 disabled:opacity-80"
+              >
+                <span>{t.ask.askBtn}</span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#16171d] text-white">
+                  {isBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                  )}
+                </span>
+              </button>
+            </div>
           </form>
 
           <p className="mt-2 text-[11px] text-white/80">
@@ -423,7 +425,7 @@ export function AskPage() {
                 key={q}
                 type="button"
                 onClick={() => submitQuestion(q)}
-                className="rounded-full border border-white/45 bg-white/20 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md transition hover:bg-white/32"
+                className="max-w-full rounded-2xl border border-white/45 bg-white/20 px-3 py-1.5 text-left text-[11px] font-medium leading-snug text-white backdrop-blur-md transition hover:bg-white/32 sm:rounded-full sm:py-1"
               >
                 {q}
               </button>
@@ -442,9 +444,9 @@ export function AskPage() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <aside className="lg:col-span-4">
-          <div className="glass-panel overflow-hidden rounded-[28px]">
+      <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+        <aside className="order-2 min-w-0 lg:order-1 lg:col-span-4">
+          <div className="glass-panel overflow-hidden rounded-[24px] sm:rounded-[28px]">
             <div className="flex items-center justify-between border-b border-white/60 bg-white/40 px-5 py-3.5">
               <h3 className="text-sm font-semibold tracking-tight text-[#16171d]">
                 {t.ask.conversationsHeading}
@@ -511,7 +513,7 @@ export function AskPage() {
           </div>
         </aside>
 
-        <section className="space-y-3.5 lg:col-span-8" aria-label={t.ask.retrievalAria}>
+        <section className="order-1 min-w-0 space-y-3.5 lg:order-2 lg:col-span-8" aria-label={t.ask.retrievalAria}>
           {turns.length === 0 && messages.length === 0 && (
             <div className="glass-panel flex min-h-[240px] flex-col items-center justify-center rounded-[28px] border-dashed border-white/80 p-8 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e7e6fa] via-[#f6e8ee] to-[#fbeee0] text-[#555992]">

@@ -88,7 +88,7 @@ export function WorkspacePage() {
       />
 
       <div className="grid items-stretch gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <UploadDropzone
             ref={uploadRef}
             onUpload={handleUpload}
@@ -100,7 +100,7 @@ export function WorkspacePage() {
           />
         </div>
 
-        <aside className="lg:col-span-6" aria-label="Uploaded documents vault">
+        <aside className="min-w-0 lg:col-span-6" aria-label="Uploaded documents vault">
           <DocumentList
             documents={documents}
             selectedId={selectedId}

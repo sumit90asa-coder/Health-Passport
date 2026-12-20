@@ -112,7 +112,7 @@ export function SharedViewPage() {
 
   return (
     <div className="space-y-6">
-      <section className="aura-hero-surface relative overflow-hidden rounded-[30px] border border-white/55 px-6 py-7 shadow-[0_20px_56px_-26px_rgba(40,32,76,0.3)] sm:px-8">
+      <section className="aura-hero-surface relative overflow-hidden rounded-[24px] border border-white/55 px-4 py-5 shadow-[0_20px_56px_-26px_rgba(40,32,76,0.3)] sm:rounded-[30px] sm:px-8 sm:py-7">
         <div className="aura-grain pointer-events-none absolute inset-0 opacity-40" />
         <div
           aria-hidden="true"
@@ -167,16 +167,16 @@ export function SharedViewPage() {
         {(sharedListQuery.data ?? []).map((item) => (
           <li
             key={item.grant_id}
-            className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-5"
+            className="glass-panel flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[24px] p-4 sm:p-5"
           >
-            <div>
-              <p className="text-sm font-semibold text-[#16171d]">
+            <div className="min-w-0 flex-1">
+              <p className="break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#16171d]">
                 {formatMessage(t.sharedPage.sharedByItem, {
                   name: item.owner_name,
                   email: item.owner_email,
                 })}
               </p>
-              <p className="mt-0.5 text-xs text-[#545768]">
+              <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs text-[#545768]">
                 {item.document_names.join(", ")} ·{" "}
                 {formatMessage(t.sharedPage.expiresLine, {
                   date: new Date(item.expires_at).toLocaleString(locale),
@@ -185,7 +185,7 @@ export function SharedViewPage() {
             </div>
             <Link
               to={`/shared/${item.token}`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#16171d] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#272935]"
+              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#16171d] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#272935] sm:w-auto"
             >
               {t.sharedPage.openSharedRecords}
               <ExternalLink className="h-3.5 w-3.5" />

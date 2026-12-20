@@ -78,7 +78,7 @@ export const UploadDropzone = forwardRef<UploadDropzoneHandle, UploadDropzonePro
       <section
         id="upload-dropzone"
         aria-label={t.upload.sectionAria}
-        className="glass-panel relative z-30 flex h-full flex-col justify-center rounded-[28px] p-4 sm:p-5"
+        className="glass-panel relative z-30 flex h-full flex-col justify-center rounded-[24px] p-3.5 sm:rounded-[28px] sm:p-5"
       >
         <div
           onDragOver={(e) => {
@@ -91,7 +91,7 @@ export const UploadDropzone = forwardRef<UploadDropzoneHandle, UploadDropzonePro
             setIsDragging(false);
             handleFile(e.dataTransfer.files?.[0]);
           }}
-          className={`relative flex flex-1 flex-col items-center justify-center rounded-[22px] border-2 border-dashed px-5 py-6 text-center transition-all ${
+          className={`relative flex flex-1 flex-col items-center justify-center rounded-[18px] border-2 border-dashed px-4 py-5 text-center transition-all sm:rounded-[22px] sm:px-5 sm:py-6 ${
             isDragging
               ? "scale-[1.005] border-[#7874b8] bg-gradient-to-br from-[#eef0ff]/85 via-white/85 to-[#fdf0f3]/85 shadow-inner"
               : "border-[#b6b1dc]/70 bg-white/55 hover:border-[#8e88cc]/80 hover:bg-white/70"
@@ -119,8 +119,8 @@ export const UploadDropzone = forwardRef<UploadDropzoneHandle, UploadDropzonePro
             {t.upload.subtitle}
           </p>
 
-          <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/80 bg-white/75 px-3 py-1.5 shadow-2xs">
-            <label htmlFor="ocr-engine-select" className="text-xs font-semibold text-[#474a59]">
+          <div className="mt-4 flex w-full max-w-sm flex-col gap-1.5 rounded-2xl border border-white/80 bg-white/75 p-2.5 shadow-2xs sm:inline-flex sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:px-3 sm:py-1.5">
+            <label htmlFor="ocr-engine-select" className="text-left text-xs font-semibold text-[#474a59] sm:whitespace-nowrap sm:text-center">
               {t.upload.ocrLabel}
             </label>
             <AuraSelect<OcrEngine>
@@ -132,7 +132,7 @@ export const UploadDropzone = forwardRef<UploadDropzoneHandle, UploadDropzonePro
               onChange={setOcrEngine}
               icon={<Cpu className="h-3.5 w-3.5" />}
               nativeSelectForTest
-              className="min-w-[235px]"
+              className="w-full sm:min-w-[235px]"
             />
           </div>
 
@@ -149,19 +149,19 @@ export const UploadDropzone = forwardRef<UploadDropzoneHandle, UploadDropzonePro
             }}
           />
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-4 flex w-full flex-col items-stretch justify-center gap-2.5 sm:mt-5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <button
               type="button"
               disabled={isUploading}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#16171d] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgba(22,23,29,0.45)] transition hover:-translate-y-0.5 hover:bg-[#272935] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16171d] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#16171d] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgba(22,23,29,0.45)] transition hover:-translate-y-0.5 hover:bg-[#272935] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16171d] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               <span>{isUploading ? t.upload.uploadingBtn : t.upload.chooseFileBtn}</span>
               {!isUploading && <ArrowUpRight className="h-4 w-4 text-white/80" />}
             </button>
 
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/75 bg-white/70 px-3 py-2 text-xs text-[#4f5262]">
-              <Shield className="h-3.5 w-3.5 text-[#5b63a6]" />
+            <span className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/75 bg-white/70 px-3 py-2 text-xs text-[#4f5262]">
+              <Shield className="h-3.5 w-3.5 shrink-0 text-[#5b63a6]" />
               {t.upload.privacyNote}
             </span>
           </div>

@@ -60,12 +60,12 @@ export function DocumentList({
   }
 
   return (
-    <div className="glass-panel flex h-full flex-col overflow-hidden rounded-[28px]">
-      <div className="flex items-center justify-between border-b border-white/60 bg-white/40 px-5 py-3.5">
-        <h2 className="text-sm font-semibold tracking-tight text-[#16171d]">
+    <div className="glass-panel flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] sm:rounded-[28px]">
+      <div className="flex items-center justify-between gap-2 border-b border-white/60 bg-white/40 px-4 py-3 sm:px-5 sm:py-3.5">
+        <h2 className="truncate text-sm font-semibold tracking-tight text-[#16171d]">
           {formatMessage(t.vault.headerTitle, { count: documents.length })}
         </h2>
-        <span className="rounded-full bg-white/75 px-2.5 py-0.5 text-[11px] font-medium text-[#545768]">
+        <span className="shrink-0 rounded-full bg-white/75 px-2.5 py-0.5 text-[11px] font-medium text-[#545768]">
           {t.vault.privateVault}
         </span>
       </div>
@@ -77,7 +77,7 @@ export function DocumentList({
           return (
             <li
               key={doc.id}
-              className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 transition-all ${
+              className={`flex min-w-0 items-center justify-between gap-1.5 rounded-2xl px-2.5 py-2.5 transition-all sm:gap-2 sm:px-3 ${
                 isSelected
                   ? "bg-gradient-to-r from-[#ecebff]/90 via-white/95 to-[#fceef1]/90 shadow-2xs ring-1 ring-[#8d88cb]/35"
                   : "hover:bg-white/65"
@@ -86,7 +86,7 @@ export function DocumentList({
               <button
                 type="button"
                 onClick={() => onSelect(doc.id)}
-                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                className="flex min-w-0 flex-1 items-center gap-2.5 text-left sm:gap-3"
               >
                 <div
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/70 shadow-2xs ${
@@ -105,19 +105,26 @@ export function DocumentList({
                   <p className="truncate text-sm font-semibold text-[#16171d]">
                     {doc.original_filename}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#595c6c]">
-                    {formatDocType(doc.document_type, t.status.docTypes)} · {doc.page_count}{" "}
-                    {doc.page_count === 1 ? t.vault.pageSingular : t.vault.pagePlural}
-                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#595c6c]">
+                    <span>
+                      {formatDocType(doc.document_type, t.status.docTypes)} · {doc.page_count}{" "}
+                      {doc.page_count === 1 ? t.vault.pageSingular : t.vault.pagePlural}
+                    </span>
+                    <span className="sm:hidden">
+                      <StatusBadge status={doc.processing_status} />
+                    </span>
+                  </div>
                 </div>
-                <StatusBadge status={doc.processing_status} />
+                <span className="hidden shrink-0 sm:inline-flex">
+                  <StatusBadge status={doc.processing_status} />
+                </span>
               </button>
 
               <button
                 type="button"
                 aria-label={formatMessage(t.vault.deleteAria, { name: doc.original_filename })}
                 onClick={() => onDelete(doc.id)}
-                className="rounded-xl p-1.5 text-[#6b6e7f] transition hover:bg-rose-100/75 hover:text-rose-700"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#6b6e7f] transition hover:bg-rose-100/75 hover:text-rose-700"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

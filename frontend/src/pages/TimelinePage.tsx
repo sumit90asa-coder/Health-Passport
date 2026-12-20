@@ -61,17 +61,17 @@ function TimelineCard({
               {formatDocType(event.document_type, t.status.docTypes)}
             </span>
             {event.is_duplicate_candidate && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
                 <Copy className="h-3 w-3" />
                 {t.timeline.possibleDuplicate}
               </span>
             )}
           </div>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#383a47]">{event.event_description}</p>
+          <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-[#383a47]">{event.event_description}</p>
         </div>
 
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
             event.date_review_status === "verified" || event.date_review_status === "corrected"
               ? "border-emerald-200/80 bg-emerald-50/90 text-emerald-800"
               : "border-amber-200/90 bg-amber-50/90 text-amber-900"
@@ -230,8 +230,8 @@ export function TimelinePage() {
   return (
     <div className="space-y-6">
       {/* Compact atmospheric banner */}
-      <section className="aura-hero-surface relative z-20 rounded-[30px] border border-white/55 px-6 py-7 shadow-[0_20px_56px_-26px_rgba(40,32,76,0.3)] sm:px-8">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[30px]">
+      <section className="aura-hero-surface relative z-20 rounded-[24px] border border-white/55 px-4 py-5 shadow-[0_20px_56px_-26px_rgba(40,32,76,0.3)] sm:rounded-[30px] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] sm:rounded-[30px]">
           <div className="aura-grain absolute inset-0 opacity-40" />
           <div
             aria-hidden="true"
@@ -383,7 +383,7 @@ export function TimelinePage() {
           {groups.map((group) => (
             <div
               key={group.dateKey}
-              className="relative border-l-2 border-[#b7b1df] pl-6"
+              className="relative border-l-2 border-[#b7b1df] pl-4 sm:pl-6"
             >
               <div className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full border-2 border-white bg-gradient-to-tr from-[#7e8ce0] via-[#d789a8] to-[#fde08d] shadow-xs" />
               <h3 className="mb-3 inline-flex items-center rounded-full border border-white/75 bg-white/80 px-3.5 py-1 text-xs font-semibold tracking-tight text-[#16171d] shadow-2xs backdrop-blur-md">

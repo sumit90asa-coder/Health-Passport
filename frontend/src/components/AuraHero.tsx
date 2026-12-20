@@ -28,7 +28,7 @@ export function AuraHero({
   return (
     <section
       aria-label={t.hero.overviewAria}
-      className="aura-hero-surface relative overflow-hidden rounded-[32px] border border-white/55 px-6 py-7 shadow-[0_24px_70px_-28px_rgba(40,32,76,0.35)] sm:px-10 sm:py-9 lg:min-h-[365px]"
+      className="aura-hero-surface relative overflow-hidden rounded-[24px] sm:rounded-[32px] border border-white/55 px-5 py-6 shadow-[0_24px_70px_-28px_rgba(40,32,76,0.35)] sm:px-10 sm:py-9 lg:min-h-[365px]"
     >
       {/* Subtle atmospheric film grain */}
       <div className="aura-grain pointer-events-none absolute inset-0 opacity-45" />
@@ -148,26 +148,26 @@ export function AuraHero({
       </div>
 
       {/* Foreground Hero Content Grid */}
-      <div className="relative z-10 flex min-h-[280px] flex-col justify-between gap-8 lg:min-h-[300px] lg:max-w-[60%]">
+      <div className="relative z-10 flex flex-col justify-between gap-6 sm:min-h-[280px] sm:gap-8 lg:min-h-[300px] lg:max-w-[60%]">
         <div className="max-w-xl">
-          <h2 className="text-[2.75rem] font-medium leading-[0.94] tracking-[-0.045em] text-white drop-shadow-[0_4px_26px_rgba(39,30,78,0.18)] sm:text-[3.75rem] lg:text-[4.25rem]">
+          <h2 className="text-[2.2rem] font-medium leading-[0.98] tracking-[-0.04em] text-white drop-shadow-[0_4px_26px_rgba(39,30,78,0.18)] sm:text-[3.75rem] lg:text-[4.25rem]">
             {t.hero.titleLine1}
             <br />
             {t.hero.titleLine2}
           </h2>
         </div>
 
-        <div className="flex flex-col justify-between gap-6">
-          <div className="max-w-xl space-y-5">
+        <div className="flex flex-col justify-between gap-5 sm:gap-6">
+          <div className="max-w-xl space-y-4 sm:space-y-5">
             <p className="max-w-md text-[13.5px] leading-relaxed text-white/95 drop-shadow-[0_1px_12px_rgba(35,28,70,0.2)] sm:text-sm">
               {t.hero.description}
             </p>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={onStartUpload}
-                className="group inline-flex items-center gap-3 rounded-xl bg-white py-1.5 pl-4 pr-1.5 text-xs font-semibold text-[#16171d] shadow-[0_14px_30px_-10px_rgba(22,23,29,0.3)] transition hover:-translate-y-0.5 hover:bg-white/95 sm:text-sm"
+                className="group col-span-2 inline-flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-white py-1.5 pl-4 pr-1.5 text-xs font-semibold text-[#16171d] shadow-[0_14px_30px_-10px_rgba(22,23,29,0.3)] transition hover:-translate-y-0.5 hover:bg-white/95 sm:w-auto sm:justify-start sm:text-sm"
               >
                 <span>{t.hero.uploadCta}</span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16171d] text-white transition group-hover:translate-x-0.5">
@@ -177,38 +177,44 @@ export function AuraHero({
 
               <Link
                 to="/timeline"
-                className="inline-flex h-11 items-center rounded-xl border border-white/45 bg-white/18 px-4 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/28 sm:text-sm"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/45 bg-white/18 px-3 text-center text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/28 sm:px-4 sm:text-sm"
               >
                 {t.hero.timelineCta}
               </Link>
 
               <Link
                 to="/ask"
-                className="inline-flex h-11 items-center rounded-xl border border-white/45 bg-white/18 px-4 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/28 sm:text-sm"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/45 bg-white/18 px-3 text-center text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/28 sm:px-4 sm:text-sm"
               >
                 {t.hero.askCta}
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 lg:hidden">
-            <div className="flex -space-x-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-white/85 text-[#4e5694] shadow-xs">
-                <FileText className="h-3.5 w-3.5" />
-              </span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-[#fde8df] text-[#b45349] shadow-xs">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              </span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-[#e6ebff] text-[#434e8c] shadow-xs">
-                <Sparkles className="h-3.5 w-3.5" />
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/40 bg-white/18 px-3.5 py-2.5 backdrop-blur-md lg:hidden">
+            <div className="flex items-center gap-2.5">
+              <div className="flex -space-x-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-white/85 text-[#4e5694] shadow-xs">
+                  <FileText className="h-3.5 w-3.5" />
+                </span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-[#fde8df] text-[#b45349] shadow-xs">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-[#e6ebff] text-[#434e8c] shadow-xs">
+                  <Sparkles className="h-3.5 w-3.5" />
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-white">
+                {documentCount > 0
+                  ? `${documentCount} ${documentCount === 1 ? t.hero.recordSingular : t.hero.recordPlural} ${t.hero.organizedSuffix}`
+                  : t.hero.pageLevelCitations}
+              </p>
             </div>
-            <p className="text-xs font-semibold text-white">
-              {documentCount > 0
-                ? `${documentCount} ${documentCount === 1 ? t.hero.recordSingular : t.hero.recordPlural} ${t.hero.organizedSuffix}`
-                : t.hero.pageLevelCitations}
-              {patientCode ? ` · ${patientCode}` : ""}
-            </p>
+            {patientCode && (
+              <span className="rounded-full border border-white/50 bg-white/25 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                {patientCode}
+              </span>
+            )}
           </div>
         </div>
       </div>

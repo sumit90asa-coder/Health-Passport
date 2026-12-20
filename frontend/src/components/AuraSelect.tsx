@@ -87,7 +87,7 @@ export function AuraSelect<T extends string = string>({
         aria-controls={open ? listboxId : undefined}
         aria-label={nativeSelectForTest ? undefined : ariaLabel}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/80 bg-white/85 px-3 py-1.5 text-left text-xs font-medium text-[#16171d] shadow-2xs backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16171d] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-[38px] sm:min-h-[34px] w-full items-center justify-between gap-2 rounded-xl border border-white/80 bg-white/85 px-3 py-1.5 text-left text-xs font-medium text-[#16171d] shadow-2xs backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16171d] disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           {icon && <span className="shrink-0 text-[#5b63a6]">{icon}</span>}
@@ -105,7 +105,7 @@ export function AuraSelect<T extends string = string>({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`absolute z-50 mt-1.5 min-w-full w-max max-w-[290px] overflow-hidden rounded-2xl border border-white/90 bg-white/95 p-1.5 shadow-[0_20px_50px_-14px_rgba(32,26,64,0.28)] backdrop-blur-2xl ${
+          className={`absolute z-50 mt-1.5 min-w-full w-max max-w-[min(290px,calc(100vw-2rem))] max-h-72 overflow-y-auto overflow-x-hidden rounded-2xl border border-white/90 bg-white/95 p-1.5 shadow-[0_20px_50px_-14px_rgba(32,26,64,0.28)] backdrop-blur-2xl ${
             menuAlign === "right" ? "right-0" : "left-0"
           }`}
         >

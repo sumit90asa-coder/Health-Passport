@@ -36,8 +36,8 @@ export function PreviewPane({
     : getPreviewUrl(document.id, activePage);
 
   return (
-    <div className="glass-panel flex flex-col overflow-hidden rounded-[28px]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/60 bg-white/40 px-4 py-3.5">
+    <div className="glass-panel flex min-w-0 flex-col overflow-hidden rounded-[24px] sm:rounded-[28px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/60 bg-white/40 px-4 py-3 sm:py-3.5">
         <div className="text-sm font-semibold tracking-tight text-[#16171d]">
           {formatMessage(t.preview.title, { page: activePage, total: totalPages })}
         </div>
@@ -47,7 +47,7 @@ export function PreviewPane({
             aria-label={t.preview.prevPage}
             disabled={activePage <= 1}
             onClick={() => onPageChange(activePage - 1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-[#262835] shadow-2xs transition hover:bg-white disabled:opacity-40"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-[#262835] shadow-2xs transition hover:bg-white disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -56,7 +56,7 @@ export function PreviewPane({
             aria-label={t.preview.nextPage}
             disabled={activePage >= totalPages}
             onClick={() => onPageChange(activePage + 1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-[#262835] shadow-2xs transition hover:bg-white disabled:opacity-40"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-[#262835] shadow-2xs transition hover:bg-white disabled:opacity-40"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -64,7 +64,7 @@ export function PreviewPane({
             href={previewUrl}
             target="_blank"
             rel="noreferrer"
-            className="ml-1 inline-flex h-8 items-center gap-1.5 rounded-xl border border-white/80 bg-white/85 px-3 text-xs font-medium text-[#16171d] shadow-2xs transition hover:bg-white"
+            className="ml-1 inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-xl border border-white/80 bg-white/85 px-3 text-xs font-medium text-[#16171d] shadow-2xs transition hover:bg-white"
           >
             {t.preview.openOriginal}
             <ExternalLink className="h-3.5 w-3.5" />
@@ -72,13 +72,13 @@ export function PreviewPane({
         </div>
       </div>
 
-      <div className="bg-gradient-to-br from-[#ebe8f7]/70 via-[#f4eef7]/70 to-[#fae9ed]/70 p-3.5">
+      <div className="bg-gradient-to-br from-[#ebe8f7]/70 via-[#f4eef7]/70 to-[#fae9ed]/70 p-3 sm:p-3.5">
         {isPdf ? (
           <iframe
             key={previewUrl}
             src={previewUrl}
             title={`${document.original_filename} page ${activePage}`}
-            className="h-72 w-full rounded-2xl border border-white/80 bg-white shadow-xs sm:h-80"
+            className="h-64 w-full rounded-2xl border border-white/80 bg-white shadow-xs sm:h-80"
           />
         ) : (
           <div className="relative mx-auto w-fit max-w-full">
@@ -103,7 +103,7 @@ export function PreviewPane({
         )}
       </div>
 
-      <div className="border-t border-white/60 bg-white/45 p-4">
+      <div className="border-t border-white/60 bg-white/45 p-3 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#545768]">
           <span className="font-semibold tracking-tight text-[#252734]">
             {formatMessage(t.preview.extractedTextTitle, { page: activePage })}

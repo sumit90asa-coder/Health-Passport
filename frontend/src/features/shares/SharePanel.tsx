@@ -73,14 +73,14 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
   return (
     <section
       aria-label={t.share.ariaLabel}
-      className="glass-panel relative z-20 rounded-[28px]"
+      className="glass-panel relative z-20 min-w-0 rounded-[24px] sm:rounded-[28px]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#ebe8fc] to-[#fceef1] text-[#4d5396]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#ebe8fc] to-[#fceef1] text-[#4d5396]">
             <Share2 className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold tracking-tight text-[#16171d]">
               {t.share.title}
             </h2>
@@ -98,7 +98,7 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/80 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#16171d] shadow-2xs transition hover:bg-white"
+          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/80 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#16171d] shadow-2xs transition hover:bg-white sm:w-auto"
         >
           <Link2 className="h-3.5 w-3.5 text-[#5b63a6]" />
           {open ? t.share.hideBtn : t.share.showBtn}
@@ -106,7 +106,7 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
       </div>
 
       {open && (
-        <div className="space-y-4 border-t border-white/60 bg-white/40 p-5">
+        <div className="space-y-4 border-t border-white/60 bg-white/40 p-4 sm:p-5">
           {documents.length === 0 ? (
             <p className="text-xs text-[#57596a]">
               {t.share.noDocs}
@@ -218,11 +218,11 @@ export function SharePanel({ documents }: { documents: DocumentSummary[] }) {
                 {grantsQuery.data!.map((grant) => (
                   <li
                     key={grant.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/80 bg-white/80 px-4 py-3 text-xs shadow-2xs"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/80 bg-white/80 px-4 py-3 text-xs shadow-2xs"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#16171d]">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="break-all font-semibold text-[#16171d]">
                           {grant.recipient_email}
                         </span>
                         <span
