@@ -52,6 +52,35 @@ class Settings(BaseSettings):
     stt_max_seconds: int = 30
     stt_timeout_seconds: float = 25.0
 
+    # Telephone AI Calling Agent (demo Patient ID-only mode strictly disabled in production)
+    calling_demo_mode: bool = True
+    sarvam_calling_api_key: str = ""
+    sarvam_calling_tts_model: str = "bulbul:v3"
+    calling_webhook_secret: str = ""
+    calling_session_ttl_seconds: int = 900
+    calling_max_id_retries: int = 3
+    calling_public_base_url: str = ""
+    exotel_account_sid: str = ""
+    exotel_api_key: str = ""
+    exotel_api_token: str = ""
+    exotel_phone_number: str = ""
+
+    # Twilio Programmable Voice + Media Streams (local ngrok demo)
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_phone_number: str = ""
+    twilio_webhook_base_url: str = ""
+    twilio_webhook_path: str = "/api/v1/voice-agent/twilio/incoming"
+    twilio_media_stream_path: str = "/api/v1/voice-agent/twilio/stream"
+    twilio_validate_signature: bool = True
+    # Explicit local-only opt-in for Twilio Try out Voice sandbox webhooks that omit X-Twilio-Signature.
+    # Strictly ignored when APP_ENV=production or CALLING_DEMO_MODE=false.
+    twilio_allow_unsigned_demo: bool = False
+    # Use turn-by-turn TwiML <Gather input="dtmf speech"> (works on free Twilio Trial accounts).
+    # Set false on upgraded accounts to use bidirectional <Connect><Stream> Media Streams.
+    twilio_use_gather_mode: bool = True
+    twilio_allowed_countries: str = "IN,US"
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024

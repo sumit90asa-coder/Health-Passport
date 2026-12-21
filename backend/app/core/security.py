@@ -2,13 +2,10 @@ import hashlib
 import hmac
 import secrets
 
-_PATIENT_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-
 
 def generate_patient_code() -> str:
-    """Generate a readable, non-ambiguous patient identifier such as HP-7K9M2P."""
-    suffix = "".join(secrets.choice(_PATIENT_CODE_ALPHABET) for _ in range(6))
-    return f"HP-{suffix}"
+    """Generate a readable 6-digit numeric patient identifier (keypad-friendly for phone calls)."""
+    return str(100000 + secrets.randbelow(900000))
 
 
 def hash_password(password: str) -> str:

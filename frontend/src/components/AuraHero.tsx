@@ -87,7 +87,7 @@ export function AuraHero({
                 </span>
               </div>
               <span className="rounded-full border border-white/50 bg-white/25 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-white">
-                {patientCode ?? "HP-ACTIVE"}
+                {patientCode ?? "------"}
               </span>
             </div>
 
